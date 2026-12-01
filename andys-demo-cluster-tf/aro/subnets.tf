@@ -1,6 +1,8 @@
 resource "azurerm_virtual_network" "aro" {
-  name                = "${var.cluster_name}-vnet"
-  address_space       = ["10.0.0.0/22"]
+  name = "${var.cluster_name}-vnet"
+  # 10.0.0.0/22 is fully used by the main and worker subnets. deploy_virt adds
+  # 10.0.4.0/24 for RouteServerSubnet (and room for a later GatewaySubnet).
+  address_space       = var.deploy_virt ? ["10.0.0.0/22", "10.0.4.0/24"] : ["10.0.0.0/22"]
   location            = azurerm_resource_group.aro.location
   resource_group_name = azurerm_resource_group.aro.name
   tags                = var.tags

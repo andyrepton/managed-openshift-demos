@@ -19,6 +19,26 @@ output "aro_hcp_cluster_id" {
   value = var.create_aro_hcp ? module.aro_hcp[0].cluster_id : ""
 }
 
+output "aro_resource_group" {
+  value = var.create_aro ? module.aro[0].resource_group_name : ""
+}
+
+output "aro_route_server_name" {
+  value = var.create_aro && var.aro_deploy_virt ? module.aro[0].route_server_name : ""
+}
+
+output "aro_route_server_resource_group" {
+  value = var.create_aro && var.aro_deploy_virt ? module.aro[0].resource_group_name : ""
+}
+
+output "aro_spoke_vm_name" {
+  value = var.create_aro && var.aro_deploy_virt ? module.aro[0].spoke_vm_name : ""
+}
+
+output "aro_spoke_vm_private_ip" {
+  value = var.create_aro && var.aro_deploy_virt ? module.aro[0].spoke_vm_private_ip : ""
+}
+
 output "osd_api_url" {
   value = var.create_osd ? module.osd[0].api_url : ""
 }

@@ -10,6 +10,24 @@ variable "aro_openshift_version" {
   description = "Desired version of OpenShift for the ARO cluster."
 }
 
+variable "aro_location" {
+  type        = string
+  default     = "westeurope"
+  description = "Azure region for the ARO cluster."
+}
+
+variable "aro_deploy_virt" {
+  type        = bool
+  default     = false
+  description = "Add Azure Route Server, a peered spoke VNet and a spoke test VM for demo-bgp-on-aro."
+}
+
+variable "aro_spoke_vm_ssh_public_key" {
+  type        = string
+  default     = ""
+  description = "SSH public key for the spoke test VM (aro_deploy_virt only). Set with TF_VAR_aro_spoke_vm_ssh_public_key."
+}
+
 variable "osd_openshift_version" {
   type        = string
   default     = "4.22.13"

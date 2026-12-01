@@ -6,6 +6,11 @@ resource "azurerm_redhat_openshift_cluster" "aro" {
 
   lifecycle {
     create_before_destroy = false
+    # Any cluster_profile change forces a new cluster in azurerm. Clusters are
+    # upgraded in place with oc adm upgrade (ARO installs lag behind the
+    # fast channel, see virt_aro.tfvars), so ignore the version afterwards
+    # rather than letting the next apply plan a destroy and recreate.
+    ignore_changes = [cluster_profile[0].version]
   }
 
   cluster_profile {
