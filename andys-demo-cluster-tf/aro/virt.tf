@@ -78,6 +78,10 @@ resource "azurerm_virtual_network_peering" "hub_to_spoke" {
   remote_virtual_network_id = azurerm_virtual_network.spoke[0].id
   allow_forwarded_traffic   = true
   allow_gateway_transit     = true
+
+  # Create the peering only once Route Server exists, so the hub offers it to
+  # the spoke from the start.
+  depends_on = [azurerm_route_server.aro]
 }
 
 # Spoke side uses it ("Use the remote virtual network's gateway or Route
@@ -119,6 +123,11 @@ resource "azurerm_linux_virtual_machine" "spoke" {
   admin_username        = "azureuser"
   network_interface_ids = [azurerm_network_interface.spoke_vm[0].id]
   tags                  = var.tags
+
+  # Azure turns VM agent platform updates on after create; do not fight it.
+  lifecycle {
+    ignore_changes = [vm_agent_platform_updates_enabled]
+  }
 
   admin_ssh_key {
     username   = "azureuser"

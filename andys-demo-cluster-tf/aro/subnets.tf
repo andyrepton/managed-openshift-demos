@@ -14,6 +14,11 @@ resource "azurerm_subnet" "main_subnet" {
   virtual_network_name = azurerm_virtual_network.aro.name
   address_prefixes     = ["10.0.0.0/23"]
   service_endpoints    = ["Microsoft.Storage", "Microsoft.ContainerRegistry"]
+
+  # ARO turns these policies off on the master subnet for its control-plane
+  # Private Link service. Without this line, any apply after create turns them
+  # back on.
+  private_link_service_network_policies_enabled = false
 }
 
 resource "azurerm_subnet" "worker_subnet" {
