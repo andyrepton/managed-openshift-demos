@@ -17,10 +17,21 @@ stringData:
         # premises, Amazon on AWS. A phrase typed into the page is kept on
         # the VM's own disk, so seeing it after a migration proves the disk
         # came across.
-        import json, os, socket, threading, time, urllib.parse, urllib.request
+        #
+        # Without internet access (a VM on the BGP-routed network on ARO, see
+        # demo-bgp-on-aro) the lookup fails, and the page falls back to the
+        # where-am-i/platform label on the VM, which KubeVirt's downward API
+        # passes in as a disk labelled podinfo.
+        import json, os, socket, subprocess, threading, time, urllib.parse, urllib.request
         from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
         PHRASE_FILE = "/var/lib/where-am-i/phrase"
+        PODINFO = "/run/where-am-i-podinfo"
+        PLATFORMS = {
+            "azure": ("Running on Azure", "Azure Red Hat OpenShift", "#0078d4"),
+            "aws": ("Running on AWS", "Red Hat OpenShift Service on AWS", "#ec7a08"),
+            "on-premises": ("Running on premises", "OpenShift in our own datacenter", "#0066cc"),
+        }
         BOOTED = time.strftime("%H:%M:%S UTC", time.gmtime(time.time() - time.clock_gettime(time.CLOCK_BOOTTIME)))
         info = {}
 
@@ -33,9 +44,28 @@ stringData:
                 except Exception:
                     time.sleep(2)
 
+        def platform():
+            # The where-am-i/platform label, from the downward API disk. Its
+            # contents are written when the VM starts, so a migrated VM sees
+            # the label of the cluster it now runs on.
+            if not os.path.ismount(PODINFO) and os.path.exists("/dev/disk/by-label/podinfo"):
+                os.makedirs(PODINFO, exist_ok=True)
+                subprocess.run(["mount", "-o", "ro", "/dev/disk/by-label/podinfo", PODINFO], check=False)
+            try:
+                with open(os.path.join(PODINFO, "labels")) as f:
+                    for line in f:
+                        key, _, value = line.strip().partition("=")
+                        if key == "where-am-i/platform":
+                            return value.strip('"')
+            except OSError:
+                pass
+            return ""
+
         def where():
             org = info.get("org", "")
             if not info:
+                if platform() in PLATFORMS:
+                    return PLATFORMS[platform()]
                 return "Finding out where I am", "", "#6a6e73"
             if "Amazon" in org:
                 return "Running on AWS", "Red Hat OpenShift Service on AWS", "#ec7a08"

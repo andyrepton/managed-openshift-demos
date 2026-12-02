@@ -5,20 +5,24 @@ from the command line: it creates the namespace, OperatorGroup and
 Subscription, then a default HyperConverged resource that turns the feature on.
 The cluster can then run virtual machines alongside containers, so existing VM
 workloads can move onto the same platform. On Red Hat OpenShift Service on AWS
-(ROSA) it needs a bare-metal machine pool. It is here as the base for the repo's
-virtualization demos.
+(ROSA) it needs a bare-metal machine pool; on Azure Red Hat OpenShift (ARO) it
+runs on ordinary Azure VMs of a supported size. It is here as the base for the
+repo's virtualization demos.
 
-Tested: 2026-11-05, ROSA HCP 4.22.12, OpenShift Virtualization 4.22.12, one m5.metal node.
+Tested: 2026-11-05, ROSA HCP 4.22.12, OpenShift Virtualization 4.22.12, one m5.metal node. 2026-12-01, ARO 4.22.24 (installed as 4.21.22, upgraded), OpenShift Virtualization 4.22.16: setup steps 1 to 3.
 
 ## Prerequisites
 
-* A ROSA cluster with a bare-metal worker: apply
+* On ROSA: a bare-metal worker. Apply
   [andys-demo-cluster-tf](../andys-demo-cluster-tf) with
   `deploy_virt_machine_pool = true` (one `m5.metal` node, labelled
   `node_type=metal`). A metal node takes 15 minutes or more to join.
+* On ARO (standard architecture, 4.18 or later): no metal pool. Azure offers
+  nested virtualization, but Microsoft supports OpenShift Virtualization only
+  on Dsv5, Esv5 or Dsv6 workers with 8 or more cores
+  ([Microsoft Learn](https://learn.microsoft.com/en-us/azure/openshift/howto-create-openshift-virtualization)).
+  [demo-bgp-on-aro](../demo-bgp-on-aro) adds a Dsv6 worker and pins VMs to it.
 * `oc` CLI with cluster-admin access.
-
-OpenShift Virtualization does not yet work on ARO.
 
 ## Setup
 
@@ -55,6 +59,17 @@ oc get nodes -o custom-columns='NAME:.metadata.name,TYPE:.metadata.labels.node\.
 The metal node shows `1k` in the `KVM` column and every other node `0`. This
 can take a minute or two after the node joins. **Virtualization** then appears
 in the console's navigation.
+
+On ARO there is no metal node, so the first command returns nothing, and every
+worker shows `1k` in the `KVM` column: Azure gives the ordinary workers nested
+virtualization too, including sizes that are not supported for VMs (the
+default D4s_v3). Pin VMs to supported nodes with the HyperConverged
+`workloads` placement instead, as [demo-bgp-on-aro](../demo-bgp-on-aro) does,
+and check it after applying that demo's patch:
+
+```bash
+oc get hyperconverged kubevirt-hyperconverged -n openshift-cnv -o jsonpath='{.spec.deployment.nodePlacements.workload}{"\n"}'
+```
 
 ## Replacing or removing the metal node
 

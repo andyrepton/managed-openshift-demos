@@ -1,0 +1,22 @@
+# Peers the router node with Azure Route Server. The operator reads the Route
+# Server's two IPs and its ASN (65515, fixed by Azure) and turns on IP
+# forwarding on the router node's network interface. localASN matches
+# demo-bgp-on-rosa and must differ from 65515.
+#
+# The README fills the REPLACE_ME values from az account show and the
+# Terraform outputs aro_route_server_resource_group and aro_route_server_name.
+apiVersion: networking.openshift.io/v1beta1
+kind: BGPCloudConfiguration
+metadata:
+  name: cluster
+spec:
+  platform: Azure
+  bgp:
+    localASN: 65001
+    livenessDetection: bgp-keepalive
+  routerNodeSelector:
+    bgp_router: "true"
+  azure:
+    subscriptionID: SUBSCRIPTION_REPLACE_ME
+    resourceGroup: RESOURCE_GROUP_REPLACE_ME
+    routeServerName: ROUTE_SERVER_REPLACE_ME

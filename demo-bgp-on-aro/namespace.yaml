@@ -1,0 +1,16 @@
+# The demo namespace, on the routed network. mtv-demo is also the namespace
+# demo-mtv-migration-multi-cloud migrates into, so a VM moved from on-premises
+# to ARO lands on the routed network too.
+#
+# Deliberate duplicate: demo-mtv-migration-multi-cloud/common/namespace.yaml
+# creates the same namespace without these labels. On ARO this file must be
+# applied first. Both labels must be present when the namespace is created:
+# OpenShift refuses to add the primary-user-defined-network label to a
+# namespace that already exists, and without it VMs land on the pod network.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mtv-demo
+  labels:
+    k8s.ovn.org/primary-user-defined-network: ""
+    cluster-udn: routed

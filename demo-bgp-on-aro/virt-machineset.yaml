@@ -1,0 +1,77 @@
+# One Dsv6 worker for OpenShift Virtualization VMs, which is also the node that
+# peers with Azure Route Server (bgp_router=true, the same label as
+# demo-bgp-on-rosa). VMs on the routed network must run on a router node, so
+# the two roles share the node. One node, as on ROSA: no redundancy, which is
+# fine for a demo.
+#
+# Why Dsv6: it is an Azure Boost size (NVMe disks, MANA network adapter), the
+# fastest family supported for OpenShift Virtualization on ARO (preview on ARO
+# at the time of writing). Dsv6 is Gen2 and NVMe only, so it needs the Gen2
+# ARO image (aro_422-v2), which supports NVMe.
+#
+# Why this is not Terraform: ARO has no Terraform resource for extra worker
+# pools, and only a MachineSet can set the image SKU Dsv6 needs.
+#
+# The README fills the *_REPLACE_ME values from an existing worker MachineSet.
+apiVersion: machine.openshift.io/v1beta1
+kind: MachineSet
+metadata:
+  labels:
+    machine.openshift.io/cluster-api-cluster: INFRA_ID_REPLACE_ME
+    machine.openshift.io/cluster-api-machine-role: worker
+    machine.openshift.io/cluster-api-machine-type: worker
+  name: INFRA_ID_REPLACE_ME-virt-dsv6
+  namespace: openshift-machine-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      machine.openshift.io/cluster-api-cluster: INFRA_ID_REPLACE_ME
+      machine.openshift.io/cluster-api-machineset: INFRA_ID_REPLACE_ME-virt-dsv6
+  template:
+    metadata:
+      labels:
+        machine.openshift.io/cluster-api-cluster: INFRA_ID_REPLACE_ME
+        machine.openshift.io/cluster-api-machine-role: worker
+        machine.openshift.io/cluster-api-machine-type: worker
+        machine.openshift.io/cluster-api-machineset: INFRA_ID_REPLACE_ME-virt-dsv6
+    spec:
+      metadata:
+        labels:
+          bgp_router: "true"
+      providerSpec:
+        value:
+          acceleratedNetworking: true
+          apiVersion: machine.openshift.io/v1beta1
+          credentialsSecret:
+            name: azure-cloud-credentials
+            namespace: openshift-machine-api
+          diagnostics:
+            boot:
+              storageAccountType: AzureManaged
+          image:
+            offer: aro4
+            publisher: azureopenshift
+            resourceID: ""
+            sku: aro_422-v2
+            type: MarketplaceNoPlan
+            version: 9.8.20260428
+          kind: AzureMachineProviderSpec
+          location: LOCATION_REPLACE_ME
+          metadata: {}
+          networkResourceGroup: NETWORK_RG_REPLACE_ME
+          osDisk:
+            diskSettings: {}
+            diskSizeGB: 128
+            managedDisk:
+              storageAccountType: Premium_LRS
+            osType: Linux
+          publicIP: false
+          publicLoadBalancer: INFRA_ID_REPLACE_ME
+          resourceGroup: CLUSTER_RG_REPLACE_ME
+          subnet: worker-subnet
+          userDataSecret:
+            name: worker-user-data
+          vmSize: Standard_D8s_v6
+          vnet: VNET_REPLACE_ME
+          zone: "1"

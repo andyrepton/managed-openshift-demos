@@ -80,6 +80,30 @@ orphaned EBS volumes afterwards.
 - The trust policy audience is `openshift`, not `sts.amazonaws.com`: the Loki
   secret's `audience` field sets the projected token audience.
 
+## ARO (standard architecture)
+
+- **ARO can lag the OpenShift version you need.** `az aro get-versions` lists
+  install versions only (4.21.x top on 2026-12-01). Install the newest, then
+  upgrade in the cluster on the `fast-4.Y` channel: ARO supports a version
+  once it is a `fast` update. 4.21 to 4.22 needs the boot image admin ack
+  (`ack-4.21-boot-image-opt-out-in-4.22`). The module ignores
+  `cluster_profile` version drift, so the upgrade does not make Terraform
+  plan a replacement.
+- **The admin kubeconfig has no CA.** `az aro get-admin-kubeconfig` gives no
+  `certificate-authority-data`, and the API is signed by the cluster's
+  `kube-apiserver-lb-signer`. Take that CA from the API's chain, compare its
+  fingerprint from inside Azure (`az vm run-command` on a VM in the VNet),
+  then embed it with `oc config set-cluster --certificate-authority`. Never
+  skip TLS verification.
+- **`virt_aro.tfvars` (demo-bgp-on-aro):** never apply `basic_aro.tfvars` to
+  that cluster; it destroys Route Server, the spoke and its VM. If the spoke
+  VM has no route to the BGP prefix while the cluster VNet does, the
+  hub-to-spoke peering was created before Route Server: recreate both
+  peerings with `-replace`.
+- **Keep `private_link_service_network_policies_enabled = false` on the
+  master subnet.** ARO sets it for its control-plane Private Link service;
+  without it in Terraform, any apply after create turns the policies back on.
+
 ## ARO HCP
 
 - **Version shapes differ.** `aro_hcp_cluster_version` is an `X.Y` stream

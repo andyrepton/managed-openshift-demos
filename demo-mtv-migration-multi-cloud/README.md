@@ -10,7 +10,7 @@ that VMs on OpenShift Virtualization can move between a datacenter and a public
 cloud with the same platform and the same tooling at both ends, and it is here
 as a ready-made, repeatable version of that story.
 
-Tested: 2026-11-09, on-premises OpenShift 4.22.12 on Hetzner (source) to ROSA HCP 4.22.12 (destination), OpenShift Virtualization 4.22.12 and MTV 2.12.10 on both: every setup step, the warm-up, a command-line migration (122 s from start to the ROSA page, phrase carried across) and the reset. A migration started with the console Start button, the reset again, and the DEMO.md pre-flight checks. Clean Up was run by hand in an equivalent form, not as written.
+Tested: 2026-11-09, on-premises OpenShift 4.22.12 on Hetzner (source) to ROSA HCP 4.22.12 (destination), OpenShift Virtualization 4.22.12 and MTV 2.12.10 on both: every setup step, the warm-up, a command-line migration (122 s from start to the ROSA page, phrase carried across) and the reset. A migration started with the console Start button, the reset again, and the DEMO.md pre-flight checks. Clean Up was run by hand in an equivalent form, not as written. 2026-12-02: the page gained an offline fallback (the VM's `where-am-i/platform` label, used only when `ipinfo.io` does not answer), tested on ARO in demo-bgp-on-aro; this demo was not re-run after that change.
 
 ## How it works
 
@@ -292,7 +292,9 @@ cluster's `*.apps` routes on port 443 (it downloads from the
 
 **The page says "Running somewhere new":** `ipinfo.io` named a network that is
 neither Amazon nor Hetzner, so the page shows its name instead. If it stays on
-"Finding out where I am", the VM cannot reach `ipinfo.io`.
+"Finding out where I am", the VM cannot reach `ipinfo.io` and has no
+`where-am-i/platform` label to fall back on (see
+[demo-bgp-on-aro](../demo-bgp-on-aro), where VMs have no internet access).
 
 **The phrase is missing after the migration:** it is only kept if the page
 confirmed it (it appears in yellow) before you pressed Start.
