@@ -34,3 +34,19 @@ Wait on `oc wait bgprouting <name> --for=condition=Available`. Waiting on
 cloud-init writes the page only on first boot, and KubeVirt keeps the same
 instance ID across restarts. Changing the page means recreating the VM with a
 fresh disk; a restart does not reload it.
+
+## Check the br-ex flow after creating the BGPRouting
+
+After the `BGPRouting` is `Available`, check that the router node's `br-ex`
+has a flow for the prefix:
+
+```bash
+oc debug node/<router-node> -q -- chroot /host ovs-ofctl dump-flows br-ex | grep 'nw_dst=10.200.0.0/16'
+```
+
+If it is missing, OVN-Kubernetes hit a patch-port race when the network and
+the RouteAdvertisements were created together (ovnkube-controller log:
+`failed while waiting on patch port`, no retry). Traffic from Azure then loops
+between the node and Azure, and the node SNATs the VM's outbound traffic, so
+the VM briefly reaches the internet. Fix: restart the `ovnkube-node` pod on
+that node (see the README's Troubleshooting).
