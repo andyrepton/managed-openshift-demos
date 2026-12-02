@@ -99,6 +99,7 @@ The `andys-demo-cluster-tf` folder has working Terraform code to build ROSA and 
 
 * `basic_rosa.tfvars` -- ROSA HCP cluster only.
 * `basic_aro.tfvars` -- ARO cluster only.
+* `virt_aro.tfvars` -- ARO with Azure Route Server and a peered spoke VNet, for `demo-bgp-on-aro`.
 * `ai_rosa.tfvars` -- ROSA with AI/GPU machine pool enabled.
 
 ## Contributing
