@@ -18,6 +18,10 @@ with the wrong `aws_region` makes the plan replace the VPC's NAT gateways and
 route table associations. Read the plan's destroy/replace lines before every
 apply.
 
+**Always `-target` a destroy.** `terraform destroy` (or `plan -destroy`)
+without `-target=module.<product>` removes everything in the shared state,
+every other cluster included.
+
 ## GPU machine pools
 
 Before adding a GPU pool or deploying an AI demo, test capacity for the exact
@@ -39,6 +43,16 @@ In a multi-AZ cluster `ai_gpu_subnet_index` follows AZ order (0 = `a`,
 1 = `b`, 2 = `c`). When the capacity test finds capacity in another AZ, pass
 `-var ai_gpu_subnet_index=N` rather than editing the preset. GPU pool size is
 `-var ai_gpu_replicas=N` (default 1).
+
+## Creating a ROSA cluster
+
+Never set `RHCS_TOKEN=$(ocm token)` for a cluster create: that is an access
+token that expires in about 15 minutes, before the create finishes waiting for
+its compute nodes. Use the offline token the credential setup exports. If an
+apply fails with `access and refresh tokens are unavailable or expired`, the
+cluster may still exist but be tainted in state, and the next apply would
+recreate it. Check it in OCM, then `terraform untaint` the
+`rhcs_cluster_rosa_hcp` resource before re-planning.
 
 ## Logging in to a new ROSA cluster
 
@@ -79,6 +93,36 @@ orphaned EBS volumes afterwards.
   The Loki Operator names the SA `logging-loki`, not `loki`.
 - The trust policy audience is `openshift`, not `sts.amazonaws.com`: the Loki
   secret's `audience` field sets the projected token audience.
+
+## ARO (standard architecture)
+
+- **ARO can lag the OpenShift version you need.** `az aro get-versions` lists
+  install versions only (4.21.x top on 2026-12-01). Install the newest, then
+  upgrade in the cluster on the `fast-4.Y` channel: ARO supports a version
+  once it is a `fast` update. 4.21 to 4.22 needs the boot image admin ack
+  (`ack-4.21-boot-image-opt-out-in-4.22`). The module ignores
+  `cluster_profile` version drift, so the upgrade does not make Terraform
+  plan a replacement.
+- **The admin kubeconfig has no CA.** `az aro get-admin-kubeconfig` gives no
+  `certificate-authority-data`, and the API is signed by the cluster's
+  `kube-apiserver-lb-signer`. Take that CA from the API's chain, compare its
+  fingerprint from inside Azure (`az vm run-command` on a VM in the VNet),
+  then embed it with `oc config set-cluster --certificate-authority`. Never
+  skip TLS verification.
+- **`virt_aro.tfvars` (demo-bgp-on-aro):** never apply `basic_aro.tfvars` to
+  that cluster; it destroys Route Server, the spoke and its VM. If the spoke
+  VM has no route to the BGP prefix while the cluster VNet does, the
+  hub-to-spoke peering was created before Route Server: recreate both
+  peerings with `-replace`.
+- **Keep `private_link_service_network_policies_enabled = false` on the
+  master subnet.** ARO sets it for its control-plane Private Link service;
+  without it in Terraform, any apply after create turns the policies back on.
+- **The cluster must depend on its VNet role assignments.** ARO needs Network
+  Contributor on the VNet (cluster service principal and ARO resource
+  provider) to delete the cluster too. Without the `depends_on`, a destroy
+  removed them in parallel, the delete timed out (`polling after Delete:
+  context deadline exceeded`) and the cluster was left `Failed`. Recovery:
+  recreate both role assignments with a targeted apply, then destroy again.
 
 ## ARO HCP
 

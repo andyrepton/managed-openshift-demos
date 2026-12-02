@@ -1,0 +1,17 @@
+# Makes the operator create the ClusterUserDefinedNetwork cluster-udn-routed
+# for namespaces labelled cluster-udn: routed, and advertise 10.200.0.0/16 to
+# Azure Route Server. Route Server passes the route to the peered spoke VNet.
+#
+# The prefix must not overlap the cluster VNet (10.0.0.0/22, 10.0.4.0/24), the
+# spoke VNet (10.1.0.0/16), the pod and service networks (10.128.0.0/14,
+# 172.30.0.0/16) or the on-premises networks used by
+# demo-mtv-migration-multi-cloud. The operator does not check this.
+apiVersion: networking.openshift.io/v1beta1
+kind: BGPRouting
+metadata:
+  name: routed
+spec:
+  network:
+    name: routed
+    subnets:
+      - 10.200.0.0/16

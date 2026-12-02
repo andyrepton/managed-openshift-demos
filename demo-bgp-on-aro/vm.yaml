@@ -1,0 +1,87 @@
+# The where-am-i VM from demo-mtv-migration-multi-cloud, on the routed
+# network. Its cloud-init Secret is reused unchanged from
+# ../demo-mtv-migration-multi-cloud/source/cloud-init.yaml (apply it first).
+#
+# Differences from the MTV demo's VM, all needed on the routed network:
+# - nodeSelector bgp_router: VMs on the routed network are only reachable on
+#   the node that peers with Azure Route Server.
+# - l2bridge binding: in a primary user-defined network namespace the
+#   masquerade binding drops inbound traffic on the network interface, so the
+#   VM would be unreachable even though its route is advertised.
+# - The root disk uses the cluster's default storage class (Azure Disk).
+# - pullMethod node: pods on the routed network have no internet access on
+#   Azure (see README), so CDI's importer pod in this namespace cannot pull
+#   from quay.io. With pullMethod node the node pulls the image over its own
+#   network instead.
+#
+# - where-am-i/platform label and podinfo disk: the VM has no internet access
+#   either, so the page cannot ask ipinfo.io where it is running. KubeVirt's
+#   downward API passes the VM's labels in as a disk labelled podinfo, and the
+#   page falls back to the where-am-i/platform label. A migration to ARO sets
+#   the same label with the MTV Plan's targetLabels.
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: where-am-i
+  namespace: mtv-demo
+spec:
+  runStrategy: Always
+  dataVolumeTemplates:
+  - metadata:
+      name: where-am-i-rootdisk
+    spec:
+      source:
+        registry:
+          url: docker://quay.io/containerdisks/debian:13
+          pullMethod: node
+      storage:
+        resources:
+          requests:
+            storage: 3Gi
+  template:
+    metadata:
+      labels:
+        demo: where-am-i
+        where-am-i/platform: azure
+    spec:
+      nodeSelector:
+        bgp_router: "true"
+      domain:
+        cpu:
+          cores: 1
+        memory:
+          guest: 2Gi
+        devices:
+          disks:
+          - name: rootdisk
+            disk:
+              bus: virtio
+          - name: cloudinitdisk
+            disk:
+              bus: virtio
+          - name: podinfo
+            disk:
+              bus: virtio
+          interfaces:
+          - name: default
+            binding:
+              name: l2bridge
+          rng: {}
+      networks:
+      - name: default
+        pod: {}
+      volumes:
+      - name: rootdisk
+        dataVolume:
+          name: where-am-i-rootdisk
+      - name: cloudinitdisk
+        cloudInitNoCloud:
+          secretRef:
+            name: where-am-i-cloudinit
+      - name: podinfo
+        downwardAPI:
+          volumeLabel: podinfo
+          fields:
+          - path: labels
+            fieldRef:
+              fieldPath: metadata.labels

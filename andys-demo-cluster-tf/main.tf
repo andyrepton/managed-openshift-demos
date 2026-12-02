@@ -45,6 +45,10 @@ module "aro" {
   openshift_version = var.aro_openshift_version
   tags              = var.default_azure_tags
   pull_secret       = local.pull_secret
+  location          = var.aro_location
+
+  deploy_virt                   = var.aro_deploy_virt
+  spoke_vm_admin_ssh_public_key = var.aro_spoke_vm_ssh_public_key
 }
 
 module "aro_hcp" {

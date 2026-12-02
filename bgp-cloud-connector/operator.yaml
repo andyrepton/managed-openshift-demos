@@ -1,9 +1,11 @@
-# The bgp-cloud-connector operator from the redhat-operators catalog.
+# The BGP Cloud Connector operator from the redhat-operators catalog.
 #
-# AWS access uses OpenShift's token-based authentication: ROLEARN on the
-# Subscription makes the operator request short-lived credentials for the IAM
-# role from the Cloud Credential Operator. The README sets the role ARN from
-# the Terraform output (bgp_iam_role_arn).
+# Platform-neutral base used by demo-bgp-on-rosa and demo-bgp-on-aro.
+# On ROSA, the kustomize overlay in demo-bgp-on-rosa/operator/ adds the
+# ROLEARN env var for AWS token-based authentication, so the Subscription is
+# created with it from the start. On ARO nothing is added: the Cloud
+# Credential Operator copies the cluster service principal secret into the
+# namespace.
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -30,7 +32,3 @@ spec:
   name: bgp-cloud-connector
   source: redhat-operators
   sourceNamespace: openshift-marketplace
-  config:
-    env:
-    - name: ROLEARN
-      value: ROLE_ARN_REPLACE_ME

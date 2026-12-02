@@ -1,0 +1,21 @@
+# Merge patch for the HyperConverged created by ../openshift-virt.
+#
+# Pins VM workloads (virt-handler and the VMs themselves) to the Dsv6 router
+# node from virt-machineset.yaml. A VM on the routed network is only reachable
+# when it runs on a node that peers with Azure Route Server, and Dsv6 is the
+# Azure Boost size chosen for VMs. Infra components keep the default placement
+# and run on the ordinary workers.
+#
+# Apply with:
+#   oc patch hyperconverged kubevirt-hyperconverged -n openshift-cnv \
+#     --type merge --patch-file hyperconverged-placement.yaml
+#
+# The path is the hco.kubevirt.io/v1 one, which oc uses on 4.22. In v1beta1
+# (and older demos such as demo-openshift-virt-on-osd) the same setting is
+# spec.workloads.nodePlacement; v1 rejects that field as unknown.
+spec:
+  deployment:
+    nodePlacements:
+      workload:
+        nodeSelector:
+          bgp_router: "true"

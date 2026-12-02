@@ -1,0 +1,10 @@
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: bgp-cloud-connector
+  namespace: openshift-bgp-cloud-connector
+spec:
+  config:
+    env:
+    - name: ROLEARN
+      value: ROLE_ARN_REPLACE_ME

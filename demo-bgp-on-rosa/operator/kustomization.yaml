@@ -1,0 +1,13 @@
+# ROSA overlay on the shared ../../bgp-cloud-connector base. It adds the
+# ROLEARN env var so the operator gets short-lived AWS credentials for the
+# Terraform IAM role from the Cloud Credential Operator (token-based auth).
+# The README replaces ROLE_ARN_REPLACE_ME with the Terraform output
+# bgp_iam_role_arn before applying.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../bgp-cloud-connector
+
+patches:
+  - path: rolearn-patch.yaml

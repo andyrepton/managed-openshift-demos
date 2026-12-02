@@ -34,6 +34,6 @@ resource "azurerm_role_assignment" "redhat_net_contributor" {
 
 resource "azurerm_resource_group" "aro" {
   name     = "${var.cluster_name}-rg"
-  location = "West Europe"
+  location = var.location
   tags     = var.tags
 }

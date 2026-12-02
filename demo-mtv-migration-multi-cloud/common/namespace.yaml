@@ -1,3 +1,7 @@
+# Deliberate duplicate: demo-bgp-on-aro/namespace.yaml creates the same
+# namespace on ARO with the routed-network labels, so a VM migrated to ARO
+# lands on the BGP-advertised network. On ARO apply that file instead of
+# this one: the labels can only be set when the namespace is created.
 apiVersion: v1
 kind: Namespace
 metadata:

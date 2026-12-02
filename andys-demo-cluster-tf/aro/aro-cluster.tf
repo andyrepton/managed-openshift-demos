@@ -6,7 +6,22 @@ resource "azurerm_redhat_openshift_cluster" "aro" {
 
   lifecycle {
     create_before_destroy = false
+    # Any cluster_profile change forces a new cluster in azurerm. Clusters are
+    # upgraded in place with oc adm upgrade (ARO installs lag behind the
+    # fast channel, see virt_aro.tfvars), so ignore the version afterwards
+    # rather than letting the next apply plan a destroy and recreate.
+    ignore_changes = [cluster_profile[0].version]
   }
+
+  # ARO needs Network Contributor on the VNet, for the cluster service principal
+  # and the ARO resource provider, both to create the cluster and to delete it.
+  # Without this, a destroy removes the role assignments in parallel with the
+  # cluster, and the cluster delete fails ("polling after Delete: context
+  # deadline exceeded", cluster left Failed).
+  depends_on = [
+    azurerm_role_assignment.aro_net_contributor,
+    azurerm_role_assignment.redhat_net_contributor,
+  ]
 
   cluster_profile {
     domain      = "${var.cluster_name}.${var.domain}"

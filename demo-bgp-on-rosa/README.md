@@ -11,7 +11,7 @@ integration with AWS networking on a managed cluster, which matters most for
 OpenShift Virtualization VMs that need to be addressed like ordinary hosts. It
 is a proof of concept for a throwaway cluster.
 
-Tested: 2026-11-05, ROSA HCP 4.22.12, bgp-cloud-connector 1.1.0 (catalog), OpenShift Virtualization 4.22.12, on an existing cluster with the metal pool replaced. Not run: reachability from an EC2 instance (none is provided), cleanup.
+Tested: 2026-12-02, new ROSA HCP 4.22.12 cluster, bgp-cloud-connector 1.1.1 (catalog) installed through the shared [../bgp-cloud-connector](../bgp-cloud-connector) base and this demo's `operator/` overlay, OpenShift Virtualization 4.22.16: Steps 1 to 5 as written. Step 1 was applied with `-var create_aro=true` and `-target=module.rosa` because the state also held an ARO cluster, and recovered once with `terraform untaint` after the `$(ocm token)` expiry now described there. Not run: reachability from an EC2 instance (none is provided), cleanup. Earlier: 2026-11-05, ROSA HCP 4.22.12, bgp-cloud-connector 1.1.0, OpenShift Virtualization 4.22.12.
 
 Pods and VMs on a Cluster User-Defined Network (CUDN) get IPs that are directly routable from within the VPC: no NodePort, no LoadBalancer, no NAT. This is particularly useful for OpenShift Virtualization VMs that need to be addressed as native hosts on the network.
 
@@ -86,6 +86,8 @@ failing over.
 ## Prerequisites
 
 - OpenShift 4.21+ (for CUDN and RouteAdvertisements APIs)
+- The shared operator install in [../bgp-cloud-connector](../bgp-cloud-connector),
+  applied in Step 2 through this demo's ROSA overlay
 - AWS region with VPC Route Server support (eu-west-2, us-east-1, us-east-2, etc.)
 - `oc` CLI logged into the cluster
 - `jq`, to pretty-print JSON output
@@ -93,13 +95,35 @@ failing over.
 ## Step 1: Deploy Infrastructure
 
 From `andys-demo-cluster-tf/`, apply with `deploy_virt_machine_pool = true` and
-`deploy_bgp = true` (the `bgp_rosa.tfvars` preset sets both for a new cluster;
-for an existing cluster add `-var deploy_bgp=true` to its own preset):
+`deploy_bgp = true`. The `bgp_rosa.tfvars` preset sets both for a new cluster;
+for an existing cluster add `-var deploy_bgp=true` to its own preset.
+
+Export your AWS and Red Hat credentials first. `RHCS_TOKEN` must be an OCM
+offline token (or use a service account's client ID and secret), not
+`$(ocm token)`: that prints an access token that expires in about 15 minutes,
+before the cluster create finishes waiting for its compute nodes.
 
 ```bash
-# Export your AWS and Red Hat credentials first.
-export RHCS_TOKEN=$(ocm token)
-terraform apply -var-file=bgp_rosa.tfvars
+terraform plan -var-file=bgp_rosa.tfvars -out=tfplan.bgp-rosa
+terraform apply tfplan.bgp-rosa
+```
+
+Read the plan's destroy lines before applying. The preset sets
+`create_aro = false`, so if the same state also holds an ARO cluster, the plan
+destroys it. To keep it, add `-target=module.rosa` and repeat that cluster's
+own settings, for example for the [demo-bgp-on-aro](../demo-bgp-on-aro)
+cluster: `-var create_aro=true -var aro_deploy_virt=true
+-var aro_location=<region> -var aro_openshift_version=<its install version>`.
+Without `aro_deploy_virt=true` the plan destroys that cluster's Route Server,
+spoke VNet and spoke VM (see `andys-demo-cluster-tf/CLAUDE.md`).
+
+If the apply fails with `access and refresh tokens are unavailable or
+expired`, the cluster may still have been created but left tainted in state,
+so the next apply would recreate it. Check it in OCM, then clear the taint
+before re-planning:
+
+```bash
+terraform untaint 'module.rosa[0].module.rosa-hcp.module.rosa_cluster_hcp.rhcs_cluster_rosa_hcp.rosa_hcp_cluster'
 ```
 
 This creates:
@@ -147,16 +171,19 @@ oc get nodes -l bgp_router=true
 
 ## Step 2: Install the Operator
 
-The bgp-cloud-connector operator is in the `redhat-operators` catalog. Its AWS
-access uses OpenShift's token-based authentication: `ROLEARN` on the
-Subscription makes the operator get short-lived credentials for the Terraform
-IAM role from the Cloud Credential Operator, so no AWS keys are stored. Run
-these from this folder (the Terraform output from the checkout that holds the
-state):
+The bgp-cloud-connector operator is in the `redhat-operators` catalog, and its
+install is shared with the ARO demo in
+[../bgp-cloud-connector](../bgp-cloud-connector). Its AWS access uses
+OpenShift's token-based authentication: `ROLEARN` on the Subscription makes the
+operator get short-lived credentials for the Terraform IAM role from the Cloud
+Credential Operator, so no AWS keys are stored. The kustomize overlay in
+`operator/` adds `ROLEARN` to the shared Subscription, so it exists from the
+first apply. Run these from this folder (the Terraform output from the checkout
+that holds the state):
 
 ```bash
 ROLE_ARN=$(cd ../andys-demo-cluster-tf && terraform output -raw bgp_iam_role_arn)
-sed "s#ROLE_ARN_REPLACE_ME#${ROLE_ARN}#" operator.yaml | oc apply -f -
+oc kustomize operator | sed "s#ROLE_ARN_REPLACE_ME#${ROLE_ARN}#" | oc apply -f -
 
 until oc get csv -n openshift-bgp-cloud-connector 2>/dev/null | grep bgp-cloud-connector | grep -q Succeeded; do sleep 10; done
 oc get pods -n openshift-bgp-cloud-connector
@@ -165,7 +192,7 @@ oc get pods -n openshift-bgp-cloud-connector
 The Terraform IAM role trusts both the `openshift` and `sts.amazonaws.com`
 audiences.
 
-## Step 4: Apply BGP Configuration
+## Step 3: Apply BGP Configuration
 
 Update `bgp-cloud-configuration.yaml` with your Route Server ID (from this
 folder):
@@ -198,7 +225,7 @@ Do **not** hand-write a `ClusterUserDefinedNetwork`. The operator creates one
 per `BGPRouting`, named `cluster-udn-<name>`, and labels it `advertise: "true"`
 so the shared `RouteAdvertisements` picks it up.
 
-## Step 5: Install OpenShift Virtualization (optional)
+## Step 4: Install OpenShift Virtualization (optional)
 
 To test BGP routing with VMs, install OpenShift Virtualization by following
 [../openshift-virt](../openshift-virt), then create the two test VMs:
@@ -209,6 +236,17 @@ oc wait vm/vm-red -n vms-red --for=condition=Ready --timeout=10m
 oc wait vm/vm-blue -n vms-blue --for=condition=Ready --timeout=10m
 ```
 
+A VM is `Ready` before cloud-init has installed and started `httpd`, which
+takes about another minute. Wait for each VM's page from its own client pod
+before validating:
+
+```bash
+for net in red blue; do
+  IP=$(oc get vmi -n vms-$net vm-$net -o jsonpath='{.status.interfaces[0].ipAddress}')
+  until oc exec -n vms-$net client-$net -- curl -s --max-time 5 -o /dev/null http://$IP; do sleep 10; done
+done
+```
+
 The VMs use the `l2bridge` interface binding, which is required in a
 primary-UDN namespace and is the default there. The `masquerade` binding
 installs nftables rules in the virt-launcher pod that drop inbound traffic on
@@ -216,7 +254,7 @@ the UDN interface, so the VM is unreachable from outside even when BGP is
 advertising its subnet correctly. `l2bridge` needs no `HyperConverged`
 configuration.
 
-## Step 6: Validate
+## Step 5: Validate
 
 Check operator status (all conditions should be True):
 ```bash
@@ -297,8 +335,13 @@ oc delete subscription bgp-cloud-connector -n openshift-bgp-cloud-connector
 oc delete csv -n openshift-bgp-cloud-connector \
   "$(oc get csv -n openshift-bgp-cloud-connector -o name | grep bgp-cloud-connector | cut -d/ -f2)"
 oc delete namespace openshift-bgp-cloud-connector
-cd ../andys-demo-cluster-tf && terraform destroy -var-file=bgp_rosa.tfvars
+cd ../andys-demo-cluster-tf && terraform plan -destroy -var-file=bgp_rosa.tfvars -target=module.rosa -out=tfplan.destroy-rosa
+terraform apply tfplan.destroy-rosa
 ```
+
+Read the plan before applying it. Without `-target=module.rosa`, a destroy
+removes everything in the shared state, including any ARO or OSD cluster in
+it.
 
 Delete the `BGPRouting` CRs before the `BGPCloudConfiguration`: its finalizer
 blocks deletion while routing CRs exist (`RoutingCRsExist`). Let the
