@@ -68,6 +68,16 @@ Running a script committed to the repo is fine. Pass
 secrets with `read -rs` and stdin (`oc create secret ... --from-file=key=/dev/stdin`,
 `curl -H @-`), never as command-line arguments.
 
+### Writing a DEMO.md
+
+A `DEMO.md` is the stage script for a demo Andy presents live, and its live
+part must run in **under 5 minutes** on stage. Everything slow (cluster
+builds, installs, warm-ups, image pulls) goes in the README or the DEMO.md's
+"before you go on" checks, not the live part. State the live duration near
+the top, and time each step against a real run, including commands that wait
+(an `az vm run-command` takes about 30 seconds). If the live part runs over,
+cut or make steps optional rather than rushing them.
+
 ### Follow the README exactly
 
 When deploying a demo, follow its README step by step, including the verify
