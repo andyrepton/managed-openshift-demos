@@ -95,8 +95,8 @@ failing over.
 ## Step 1: Deploy Infrastructure
 
 From `andys-demo-cluster-tf/`, apply with `deploy_virt_machine_pool = true` and
-`deploy_bgp = true` (the `bgp_rosa.tfvars` preset sets both for a new cluster;
-for an existing cluster add `-var deploy_bgp=true` to its own preset):
+`deploy_bgp = true`. The `bgp_rosa.tfvars` preset sets both for a new cluster;
+for an existing cluster add `-var deploy_bgp=true` to its own preset.
 
 Export your AWS and Red Hat credentials first. `RHCS_TOKEN` must be an OCM
 offline token (or use a service account's client ID and secret), not
@@ -110,8 +110,12 @@ terraform apply tfplan.bgp-rosa
 
 Read the plan's destroy lines before applying. The preset sets
 `create_aro = false`, so if the same state also holds an ARO cluster, the plan
-destroys it: add `-var create_aro=true` (and that cluster's own settings) to
-keep it (see `andys-demo-cluster-tf/CLAUDE.md`).
+destroys it. To keep it, add `-target=module.rosa` and repeat that cluster's
+own settings, for example for the [demo-bgp-on-aro](../demo-bgp-on-aro)
+cluster: `-var create_aro=true -var aro_deploy_virt=true
+-var aro_location=<region> -var aro_openshift_version=<its install version>`.
+Without `aro_deploy_virt=true` the plan destroys that cluster's Route Server,
+spoke VNet and spoke VM (see `andys-demo-cluster-tf/CLAUDE.md`).
 
 If the apply fails with `access and refresh tokens are unavailable or
 expired`, the cluster may still have been created but left tainted in state,

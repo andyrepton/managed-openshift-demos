@@ -144,7 +144,11 @@ secret.
 ### 5. Prepare ROSA
 
 The Service and Route go on ROSA too, so the URL is ready before the VM
-arrives:
+arrives. (If the destination is the ARO cluster from
+[demo-bgp-on-aro](../demo-bgp-on-aro) instead, do not apply
+`common/namespace.yaml` there: that demo creates `mtv-demo` with its
+routed-network labels, and VMs on that network are not reachable through a
+Route.)
 
 ```bash
 oc --kubeconfig "$KUBECONFIG_DEST" apply -f common/namespace.yaml -f common/web.yaml

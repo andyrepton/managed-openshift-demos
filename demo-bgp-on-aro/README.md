@@ -50,10 +50,10 @@ Tested: 2026-12-02, ARO 4.22.24 (installed as 4.21.22 and upgraded), OpenShift V
 | `10.1.0.0/16` | Spoke VNet |
 | `10.128.0.0/14`, `172.30.0.0/16` | Cluster pod and service networks |
 | `10.200.0.0/16` | The routed network for VMs (`BGPRouting` `routed`) |
+| `192.168.50.0/24` | On-premises cluster nodes in [demo-mtv-migration-multi-cloud](../demo-mtv-migration-multi-cloud). Its pod and service networks use the same defaults as ARO's, which is fine because they are not routed between the sites |
 
-The routed prefix must not overlap any of these, nor the on-premises networks
-of [demo-mtv-migration-multi-cloud](../demo-mtv-migration-multi-cloud) (its
-nodes use `192.168.50.0/24`). The operator does not check this.
+The routed prefix must not overlap any of these. The operator does not check
+this.
 
 ### Why Dsv6
 
@@ -89,7 +89,8 @@ terraform apply tfplan.virt-aro
 ```
 
 Read the plan's destroy lines before applying. This creates the ARO cluster
-(about 45 minutes), Azure Route Server (about 20 minutes, in parallel), the
+(about 45 minutes), Azure Route Server (19 minutes when this was tested;
+Microsoft quotes 30 to 60, in parallel with the cluster), the
 role assignment the connector needs on Route Server, the spoke VNet and its
 peerings, and the spoke VM.
 
@@ -113,15 +114,17 @@ Route Server shows two IPs, ASN `65515` and `Succeeded`. The spoke peering is
 
 ## Step 2: Log in
 
-The cluster's API certificate is signed by the cluster's own CA. Fetch the
-admin kubeconfig, take the CA from the API, and check its fingerprint from
-inside Azure (the spoke VM) before trusting it:
+The Terraform module gives the cluster a custom domain, so its API
+certificate is signed by the cluster's own CA, and the admin kubeconfig does
+not include it. Fetch the admin kubeconfig (it holds an admin client
+certificate, so keep it private), take the CA from the API, and check its
+fingerprint from inside Azure (the spoke VM) before trusting it:
 
 ```bash
-CLUSTER=poc-andyr        # the ARO cluster name
+CLUSTER=${RG%-rg}        # the module names the resource group <cluster>-rg
 API=$(az aro show -g "$RG" -n "$CLUSTER" --query apiserverProfile.url -o tsv | sed 's#https://##; s#/$##')
 export KUBECONFIG=~/.kube/$CLUSTER
-az aro get-admin-kubeconfig -g "$RG" -n "$CLUSTER" -f "$KUBECONFIG"
+(umask 077; az aro get-admin-kubeconfig -g "$RG" -n "$CLUSTER" -f "$KUBECONFIG")
 
 echo | openssl s_client -showcerts -connect "$API" -servername "${API%:*}" 2>/dev/null \
   | awk '/BEGIN CERT/{n++} n==2' | sed -n '/BEGIN CERT/,/END CERT/p' > ~/.kube/$CLUSTER-api-ca.crt
@@ -173,13 +176,20 @@ Pick the newest recommended 4.22 release (4.22.24 when this was tested) and
 start the update. It takes about 75 minutes:
 
 ```bash
-oc adm upgrade --to 4.22.24
-oc wait clusterversion version --for=condition=Progressing=False --timeout=120m
+TARGET=4.22.24
+oc adm upgrade --to $TARGET
+for i in $(seq 1 60); do
+  [ "$(oc get clusterversion version -o jsonpath='{.status.history[0].version} {.status.history[0].state}')" = "$TARGET Completed" ] && break
+  sleep 120
+done
 oc wait mcp --all --for=condition=Updated --timeout=60m
 oc get clusterversion
 ```
 
-The cluster reports `Cluster version is 4.22.24`.
+The loop waits for the cluster's newest history entry to be the target
+version and `Completed`, for up to two hours. Waiting on the `Progressing`
+condition instead can pass before the upgrade has started. The cluster then
+reports `Cluster version is 4.22.24`.
 
 ## Step 4: OpenShift Virtualization on a Dsv6 node
 
@@ -198,10 +208,17 @@ CLUSTER_RG=$(oc get "$MS" -n openshift-machine-api -o jsonpath="$P.resourceGroup
 NETWORK_RG=$(oc get "$MS" -n openshift-machine-api -o jsonpath="$P.networkResourceGroup}")
 VNET=$(oc get "$MS" -n openshift-machine-api -o jsonpath="$P.vnet}")
 LOCATION=$(oc get "$MS" -n openshift-machine-api -o jsonpath="$P.location}")
+ZONE=$(oc get "$MS" -n openshift-machine-api -o jsonpath="$P.zone}")
 sed -e "s/INFRA_ID_REPLACE_ME/$INFRA_ID/g" -e "s/CLUSTER_RG_REPLACE_ME/$CLUSTER_RG/" \
     -e "s/NETWORK_RG_REPLACE_ME/$NETWORK_RG/" -e "s/VNET_REPLACE_ME/$VNET/" \
-    -e "s/LOCATION_REPLACE_ME/$LOCATION/" virt-machineset.yaml | oc apply -f -
+    -e "s/LOCATION_REPLACE_ME/$LOCATION/" -e "s/ZONE_REPLACE_ME/$ZONE/" \
+    virt-machineset.yaml | oc apply -f -
 ```
+
+The Dsv6 node goes in the same zone as that worker. If the region has no Dsv6
+capacity there, the Machine stays in `Provisioning` with an Azure error in
+`oc get machine -n openshift-machine-api -o wide`; pick another worker
+MachineSet (another zone) for `MS` and apply again.
 
 Pin VMs to it. Every ARO worker offers KVM (Azure nested virtualization), so
 without this VMs could land on the unsupported D4s_v3 workers:
@@ -214,7 +231,10 @@ oc patch hyperconverged kubevirt-hyperconverged -n openshift-cnv \
 Wait for the node (about 5 minutes) and for OpenShift Virtualization to settle:
 
 ```bash
-until oc get nodes -l bgp_router=true --no-headers 2>/dev/null | grep -q ' Ready '; do sleep 15; done
+for i in $(seq 1 40); do
+  oc get nodes -l bgp_router=true --no-headers 2>/dev/null | grep -q ' Ready ' && break
+  sleep 15
+done
 oc wait hyperconverged/kubevirt-hyperconverged -n openshift-cnv --for=condition=Available --timeout=15m
 oc get nodes -l bgp_router=true -L node.kubernetes.io/instance-type
 ```
@@ -251,11 +271,14 @@ az network routeserver peering list -g "$RG" --routeserver "$RS" \
   --query '[].{name:name,ip:peerIp,asn:peerAsn,state:provisioningState}' -o table
 FRR=$(oc get pods -n openshift-frr-k8s --field-selector spec.nodeName=$NODE -o name | grep -v statuscleaner | head -1)
 oc exec -n openshift-frr-k8s $FRR -c frr -- vtysh -c 'show bgp summary'
+az network nic list -g "$CLUSTER_RG" \
+  --query "[?virtualMachine && contains(virtualMachine.id,'$NODE')].{nic:name,ip:ipConfigurations[0].privateIPAddress,ipForwarding:enableIPForwarding}" -o table
 ```
 
-Route Server has one peer, the router node, with ASN `65001` and `Succeeded`.
-FRR shows both Route Server IPs as neighbours with a received-prefix count
-(Established), not `Active` or `Connect`.
+The secret exists. Route Server has one peer, the router node's IP, with ASN
+`65001` and `Succeeded`. FRR shows both Route Server IPs as neighbours with a
+received-prefix count (Established), not `Active` or `Connect`. The router
+node's network interface has the same IP and `ipForwarding` `True`.
 
 ## Step 6: The routed network and the VM
 
@@ -277,8 +300,11 @@ Route Server learns the prefix, and the spoke VM gets the route:
 
 ```bash
 PEER=$(az network routeserver peering list -g "$RG" --routeserver "$RS" --query '[0].name' -o tsv)
-until az network routeserver peering list-learned-routes -g "$RG" --routeserver "$RS" -n "$PEER" \
-  --query '*[].network' -o tsv | grep -q 10.200; do sleep 10; done
+for i in $(seq 1 30); do
+  az network routeserver peering list-learned-routes -g "$RG" --routeserver "$RS" -n "$PEER" \
+    --query '*[].network' -o tsv | grep -q 10.200 && break
+  sleep 10
+done
 az network routeserver peering list-learned-routes -g "$RG" --routeserver "$RS" -n "$PEER" \
   --query '*[].{prefix:network,nextHop:nextHop}' -o table
 az network nic show-effective-route-table -g "$RG" -n "$SPOKE_VM-nic" \
@@ -301,15 +327,17 @@ going on.
 
 Create the VM. It is the `where-am-i` VM from
 [demo-mtv-migration-multi-cloud](../demo-mtv-migration-multi-cloud), whose
-cloud-init is reused unchanged:
+cloud-init this demo shares:
 
 ```bash
 oc apply -f ../demo-mtv-migration-multi-cloud/source/cloud-init.yaml -f vm.yaml
 oc wait vm/where-am-i -n mtv-demo --for=condition=Ready --timeout=15m
 oc get vmi where-am-i -n mtv-demo -o jsonpath='node={.status.nodeName} ip={.status.interfaces[0].ipAddress}{"\n"}'
+oc get node "$(oc get vmi where-am-i -n mtv-demo -o jsonpath='{.status.nodeName}')" -L bgp_router
 ```
 
-The VM runs on the router node with an address in `10.200.0.0/16`.
+The VM has an address in `10.200.0.0/16`, and its node shows `true` in the
+`BGP_ROUTER` column. On any other node the VM would be unreachable.
 
 ## Step 7: The tour
 
@@ -335,10 +363,18 @@ starting. It is capped: a run command that never finishes blocks every other
 run command on that VM until Azure times it out.
 
 It prints the page's status, starting with
-`{"title": "Running on Azure", "detail": "Azure Red Hat OpenShift"`. Nothing
-in the path translates addresses: the request leaves the spoke for
-`10.200.0.x`, Azure sends it to the router node because of the route Route
-Server programmed, and OVN-Kubernetes delivers it to the VM.
+`{"title": "Running on Azure", "detail": "Azure Red Hat OpenShift"`, and
+ending with `"client": "<spoke VM IP>"`: the address the VM saw the request
+come from. Compare it with the spoke VM's own address:
+
+```bash
+(cd ../andys-demo-cluster-tf && terraform output -raw aro_spoke_vm_private_ip); echo
+```
+
+They are the same (`10.1.0.4`). Nothing in the path translates addresses: the
+request leaves the spoke for `10.200.0.x`, Azure sends it to the router node
+because of the route Route Server programmed, and OVN-Kubernetes delivers it
+to the VM, which answers the spoke's real address directly.
 
 The VM cannot reach the internet (see Known limitations), so the page cannot
 ask `ipinfo.io` where it runs. Instead it reads the VM's
@@ -446,18 +482,46 @@ access. Restart OVN-Kubernetes on the router node; its DaemonSet recreates the
 pod, and the node's network blips for a few seconds:
 
 ```bash
-oc delete pod -n openshift-ovn-kubernetes -l app=ovnkube-node --field-selector spec.nodeName=$NODE
-oc wait pod -n openshift-ovn-kubernetes -l app=ovnkube-node --field-selector spec.nodeName=$NODE --for=condition=Ready --timeout=5m
+NODE=$(oc get nodes -l bgp_router=true -o jsonpath='{.items[0].metadata.name}')
+OVNK=$(oc get pods -n openshift-ovn-kubernetes -l app=ovnkube-node --field-selector spec.nodeName=$NODE -o name)
+oc delete -n openshift-ovn-kubernetes $OVNK
+for i in $(seq 1 30); do
+  oc debug node/$NODE -q -- chroot /host ovs-ofctl dump-flows br-ex 2>/dev/null | grep -q 'nw_dst=10.200.0.0/16' && break
+  sleep 10
+done
 oc debug node/$NODE -q -- chroot /host ovs-ofctl dump-flows br-ex | grep 'nw_dst=10.200.0.0/16'
 ```
+
+The last command prints the flow. The loop waits for it rather than for the
+new pod, because the old pod may still be terminating when a wait starts.
 
 If the page looked itself up while the node was in that state, it shows
 "Running somewhere new" with Microsoft as the network. Stop and start the VM
 (`runStrategy` `Halted`, then `Always`) to reset it.
 
 **The router node was replaced** (MachineSet scaled, or the node failed): the
-operator peers the new node and turns on IP forwarding on its interface. Check
-with the Step 5 commands, and that the VM restarted on the new node.
+operator peers the new node and turns on IP forwarding on its interface, and
+the VM restarts there (its disk follows, but it cannot live-migrate). Look up
+the new node, then check each part:
+
+```bash
+NODE=$(oc get nodes -l bgp_router=true -o jsonpath='{.items[0].metadata.name}')
+CLUSTER_RG=$(oc get machineset -n openshift-machine-api -o jsonpath='{.items[0].spec.template.spec.providerSpec.value.resourceGroup}')
+az network routeserver peering list -g "$RG" --routeserver "$RS" \
+  --query '[].{name:name,ip:peerIp,state:provisioningState}' -o table
+az network nic list -g "$CLUSTER_RG" \
+  --query "[?virtualMachine && contains(virtualMachine.id,'$NODE')].{ip:ipConfigurations[0].privateIPAddress,ipForwarding:enableIPForwarding}" -o table
+oc debug node/$NODE -q -- chroot /host ovs-ofctl dump-flows br-ex | grep 'nw_dst=10.200.0.0/16'
+oc get vmi where-am-i -n mtv-demo -o jsonpath='{.status.nodeName}{"\n"}'
+oc get machineset -n openshift-machine-api -o jsonpath='{range .items[*]}{.metadata.name} {.spec.template.spec.providerSpec.value.image.sku}{"\n"}{end}' | grep virt-dsv6
+```
+
+Route Server lists exactly one peer, with the new node's IP (an old peer left
+behind would point at a node that no longer exists). The interface has that IP
+and `ipForwarding` `True`, the `br-ex` flow is there (if not, see the entry
+above), and the VM runs on the new node. The MachineSet still uses
+`aro_422-v2`: with boot image management on, a later update could rewrite it,
+and Dsv6 needs a Gen2 image.
 
 **`BGPRouting` is `Degraded` with `NamespaceNotReady`:** the namespace did not
 exist, or lacked the labels, when the `BGPRouting` was created. The
@@ -478,13 +542,19 @@ Delete the demo in order. The `BGPRouting` must go before the
 reverts the network configuration:
 
 ```bash
+INFRA_ID=$(oc get infrastructure cluster -o jsonpath='{.status.infrastructureName}')
 oc delete -f vm.yaml
 oc delete -f ../demo-mtv-migration-multi-cloud/source/cloud-init.yaml
 oc delete -f bgp-routing.yaml
 oc delete -f namespace.yaml
 oc delete bgpcloudconfiguration cluster --wait=true --timeout=10m
 oc delete machineset "$INFRA_ID-virt-dsv6" -n openshift-machine-api
+oc patch hyperconverged kubevirt-hyperconverged -n openshift-cnv --type merge \
+  -p '{"spec":{"deployment":{"nodePlacements":{"workload":null}}}}'
 ```
+
+The last command removes the VM placement from Step 4, which would otherwise
+point VMs at a label no node carries any more.
 
 Then remove the operator with the steps in
 [../bgp-cloud-connector](../bgp-cloud-connector), and the cluster with

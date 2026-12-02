@@ -74,4 +74,4 @@ spec:
             name: worker-user-data
           vmSize: Standard_D8s_v6
           vnet: VNET_REPLACE_ME
-          zone: "1"
+          zone: "ZONE_REPLACE_ME"

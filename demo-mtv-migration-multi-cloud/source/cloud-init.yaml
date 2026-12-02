@@ -94,13 +94,17 @@ stringData:
             os.fsync(fd)
             os.close(fd)
 
-        def status():
+        def status(client):
+            # client is the address the request reached the VM from. Through a
+            # Route it is the cluster's router; on demo-bgp-on-aro's routed
+            # network it is the caller's own IP, which shows nothing translated
+            # the address on the way.
             title, detail, colour = where()
             place = ", ".join(x for x in (info.get("city"), info.get("country")) if x)
             return {"title": title, "detail": detail, "colour": colour,
                     "vm": socket.gethostname(), "network": info.get("org", "..."),
                     "ip": info.get("ip", "..."), "location": place or "...",
-                    "booted": BOOTED, "phrase": read_phrase()}
+                    "booted": BOOTED, "phrase": read_phrase(), "client": client}
 
         # Values are filled in with textContent, so a phrase cannot inject HTML.
         PAGE = """<!DOCTYPE html>
@@ -126,11 +130,12 @@ stringData:
             <tr><td>Public IP</td><td id="ip"></td></tr>
             <tr><td>Location</td><td id="location"></td></tr>
             <tr><td>Booted</td><td id="booted"></td></tr>
+            <tr><td>Request came from</td><td id="client"></td></tr>
           </table>
           <form id="form"><input id="input" maxlength="200" placeholder="Type a phrase from the audience">
             <button>Save on this VM's disk</button></form>
         <script>
-          const ids = ["title", "detail", "vm", "network", "ip", "location", "booted", "phrase"];
+          const ids = ["title", "detail", "vm", "network", "ip", "location", "booted", "phrase", "client"];
           async function refresh() {
             try {
               const r = await fetch("/status", {cache: "no-store"});
@@ -166,7 +171,7 @@ stringData:
 
             def do_GET(self):
                 if self.path == "/status":
-                    self.reply(200, json.dumps(status()).encode(), "application/json")
+                    self.reply(200, json.dumps(status(self.client_address[0])).encode(), "application/json")
                 else:
                     self.reply(200, PAGE.encode(), "text/html; charset=utf-8")
 

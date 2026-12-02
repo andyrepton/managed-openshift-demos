@@ -63,8 +63,9 @@ in the console's navigation.
 On ARO there is no metal node, so the first command returns nothing, and every
 worker shows `1k` in the `KVM` column: Azure gives the ordinary workers nested
 virtualization too, including sizes that are not supported for VMs (the
-default D4s_v3). Pin VMs to supported nodes with the HyperConverged
-`workloads` placement instead, as [demo-bgp-on-aro](../demo-bgp-on-aro) does,
+default D4s_v3). Pin VMs to supported nodes with the HyperConverged VM
+placement (`spec.deployment.nodePlacements.workload` in the `v1` API) instead,
+as [demo-bgp-on-aro](../demo-bgp-on-aro) does,
 and check it after applying that demo's patch:
 
 ```bash

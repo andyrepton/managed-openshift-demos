@@ -20,9 +20,10 @@ VPC NAT gateway translates any source routed to it.
 ## HyperConverged placement on 4.22
 
 `oc patch hyperconverged` uses `hco.kubevirt.io/v1`, where VM placement is
-`spec.deployment.nodePlacements.workload`. The `v1beta1` path
-`spec.workloads.nodePlacement` (used by older demos) is rejected as an unknown
-field, and the patch silently changes nothing.
+`spec.deployment.nodePlacements.workload`. Patching the `v1beta1` path
+`spec.workloads.nodePlacement` (used by older demos) prints
+`Warning: unknown field "spec.workloads"`, reports `patched`, and changes
+nothing: check the warning, not the exit code.
 
 ## BGPRouting has no Ready condition
 

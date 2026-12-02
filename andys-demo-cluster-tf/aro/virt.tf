@@ -2,8 +2,8 @@
 # peered spoke VNet with a test VM that reaches cluster VMs at their own IPs.
 #
 # Route Server must sit in the cluster VNet (BGP Cloud Connector requirement),
-# in a subnet named exactly RouteServerSubnet, /26 or larger. Creating it
-# takes 30 to 60 minutes.
+# in a subnet named exactly RouteServerSubnet, /26 or larger. Creating it took
+# 19 minutes when tested; Microsoft quotes 30 to 60.
 
 locals {
   virt = var.deploy_virt ? 1 : 0
