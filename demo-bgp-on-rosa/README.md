@@ -335,8 +335,13 @@ oc delete subscription bgp-cloud-connector -n openshift-bgp-cloud-connector
 oc delete csv -n openshift-bgp-cloud-connector \
   "$(oc get csv -n openshift-bgp-cloud-connector -o name | grep bgp-cloud-connector | cut -d/ -f2)"
 oc delete namespace openshift-bgp-cloud-connector
-cd ../andys-demo-cluster-tf && terraform destroy -var-file=bgp_rosa.tfvars
+cd ../andys-demo-cluster-tf && terraform plan -destroy -var-file=bgp_rosa.tfvars -target=module.rosa -out=tfplan.destroy-rosa
+terraform apply tfplan.destroy-rosa
 ```
+
+Read the plan before applying it. Without `-target=module.rosa`, a destroy
+removes everything in the shared state, including any ARO or OSD cluster in
+it.
 
 Delete the `BGPRouting` CRs before the `BGPCloudConfiguration`: its finalizer
 blocks deletion while routing CRs exist (`RoutingCRsExist`). Let the
