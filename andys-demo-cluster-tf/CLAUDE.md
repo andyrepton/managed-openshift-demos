@@ -18,6 +18,10 @@ with the wrong `aws_region` makes the plan replace the VPC's NAT gateways and
 route table associations. Read the plan's destroy/replace lines before every
 apply.
 
+**Always `-target` a destroy.** `terraform destroy` (or `plan -destroy`)
+without `-target=module.<product>` removes everything in the shared state,
+every other cluster included.
+
 ## GPU machine pools
 
 Before adding a GPU pool or deploying an AI demo, test capacity for the exact
@@ -39,6 +43,16 @@ In a multi-AZ cluster `ai_gpu_subnet_index` follows AZ order (0 = `a`,
 1 = `b`, 2 = `c`). When the capacity test finds capacity in another AZ, pass
 `-var ai_gpu_subnet_index=N` rather than editing the preset. GPU pool size is
 `-var ai_gpu_replicas=N` (default 1).
+
+## Creating a ROSA cluster
+
+Never set `RHCS_TOKEN=$(ocm token)` for a cluster create: that is an access
+token that expires in about 15 minutes, before the create finishes waiting for
+its compute nodes. Use the offline token the credential setup exports. If an
+apply fails with `access and refresh tokens are unavailable or expired`, the
+cluster may still exist but be tainted in state, and the next apply would
+recreate it. Check it in OCM, then `terraform untaint` the
+`rhcs_cluster_rosa_hcp` resource before re-planning.
 
 ## Logging in to a new ROSA cluster
 
@@ -103,6 +117,12 @@ orphaned EBS volumes afterwards.
 - **Keep `private_link_service_network_policies_enabled = false` on the
   master subnet.** ARO sets it for its control-plane Private Link service;
   without it in Terraform, any apply after create turns the policies back on.
+- **The cluster must depend on its VNet role assignments.** ARO needs Network
+  Contributor on the VNet (cluster service principal and ARO resource
+  provider) to delete the cluster too. Without the `depends_on`, a destroy
+  removed them in parallel, the delete timed out (`polling after Delete:
+  context deadline exceeded`) and the cluster was left `Failed`. Recovery:
+  recreate both role assignments with a targeted apply, then destroy again.
 
 ## ARO HCP
 
