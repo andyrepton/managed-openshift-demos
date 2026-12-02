@@ -78,6 +78,16 @@ the top, and time each step against a real run, including commands that wait
 (an `az vm run-command` takes about 30 seconds). If the live part runs over,
 cut or make steps optional rather than rushing them.
 
+### Adding a new demo
+
+Every new demo (or shared building block such as an operator install folder)
+goes in two places in the same PR:
+
+- The root `README.md`: a one-line entry in the right category, plus any new
+  Terraform preset in its preset list.
+- `TESTING.md`: a status row for each cluster build it was tested on, and a
+  numbered "Fixes found" row for every README problem found while testing.
+
 ### Follow the README exactly
 
 When deploying a demo, follow its README step by step, including the verify
