@@ -16,6 +16,11 @@ VPC NAT gateway translates any source routed to it.
   `where-am-i/platform` label, passed in with a KubeVirt `downwardAPI` volume.
 - Egress IP does not support Layer 2 networks, and the connector always creates
   Layer 2 CUDNs, so there is no supported in-cluster SNAT.
+- A NAT gateway on the worker subnet does not help (tested 2026-12-03): the
+  node and default-network pods egressed through it, but a pod on the routed
+  network still had no internet. It translates only the subnet's own
+  addresses. Only something that masquerades any source works (Azure Firewall
+  or a Linux router, with a route table on the router node's subnet).
 
 ## HyperConverged placement on 4.22
 

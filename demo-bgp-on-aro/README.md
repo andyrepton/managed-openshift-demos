@@ -449,6 +449,12 @@ supported way to translate this traffic on the node today: Egress IP does not
 support Layer 2 networks, and a CUDN's `outboundSNAT` setting exists only for
 the no-overlay network mode.
 
+A NAT gateway on the worker subnet does not help either (tested 2026-12-03).
+It takes over the subnet's internet egress from ARO's load balancer, and the
+node and default-network pods reach the internet through it, but it
+translates only the subnet's own addresses: traffic from the routed network
+is still dropped.
+
 ### One router node
 
 The single Dsv6 node peers with both Route Server endpoints (two BGP
