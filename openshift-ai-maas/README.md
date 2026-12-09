@@ -238,6 +238,53 @@ oc exec -n redhat-ods-monitoring prometheus-data-science-monitoringstack-0 -c pr
   | jq '.data.result[] | {model: .metric.model, user: .metric.user, tokens: .value[1]}'
 ```
 
+## Troubleshooting
+
+### LLMInferenceService reports `AuthPolicy CRD not available`
+
+The `llmisvc-controller-manager` caches CRD discovery at startup. If RHCL was
+installed after the controller started, it does not see the AuthPolicy CRD
+even though it exists. Step 1 installs RHCL early to avoid this. To recover:
+
+```bash
+oc rollout restart deployment/llmisvc-controller-manager -n redhat-ods-applications
+```
+
+### Connections drop every 45-60 seconds
+
+Symptoms: `ServerDisconnectedError` or `TransferEncodingError` in clients, and
+`filter_chain_is_being_removed` in Envoy logs. Non-deterministic ordering in
+Kuadrant regenerated the gateway's EnvoyFilter every second; fixed upstream in
+[PR #2184](https://github.com/Kuadrant/kuadrant-operator/pull/2184) (Kuadrant
+Operator v1.5.3), which RHOAI 3.5 should include. Check that the generation
+stays still, and if it keeps climbing, scale the Kuadrant operator down:
+
+```bash
+oc get envoyfilter -n openshift-ingress kuadrant-maas-default-gateway -o jsonpath='{.metadata.generation}{"\n"}'
+oc scale deployment/kuadrant-operator-controller-manager -n openshift-operators --replicas=0
+```
+
+Details: [kuadrant-reconciliation-loop-bug.md](../demo-claude-via-open-source-models/docs/kuadrant-reconciliation-loop-bug.md).
+
+### Streaming responses cut off mid-stream
+
+Symptoms: `TransferEncodingError: Not enough data to satisfy transfer length header`
+or `ServerDisconnectedError` on responses longer than 5 minutes. The gateway's
+default stream idle timeout (5 minutes) and payload processing timeout (300s)
+cause this; step 3 sets both to infinite. Check that the overrides are in
+place (`message_timeout` and `grpc_timeout` should show `0s`):
+
+```bash
+oc get envoyfilter -n openshift-ingress maas-stream-timeout maas-payload-processing-timeout-override
+oc get envoyfilter -n openshift-ingress maas-payload-processing-timeout-override -o json | \
+  jq '.spec.configPatches[] | .patch.value.typed_config | {message_timeout, grpc_timeout: .grpc_service.timeout}'
+```
+
+### Gateway pods OOMKilled
+
+`maas/gateway.yaml` includes a ConfigMap that raises the gateway's istio-proxy
+memory to 2Gi. Re-apply it if the gateway was created without it.
+
 ## Cleanup
 
 Clean up every consumer demo first. Removing MaaS also deletes the

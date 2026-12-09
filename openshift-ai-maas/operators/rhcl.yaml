@@ -1,6 +1,5 @@
-# Duplicate of ../../demo-claude-via-open-source-models/maas/operator.yaml,
-# applied here in step 1 on purpose:
-# installing RHCL before KServe's llmisvc-controller-manager starts avoided
+# Red Hat Connectivity Link (Kuadrant + Authorino), applied in step 1 on
+# purpose: installing RHCL before KServe's llmisvc-controller-manager starts avoided
 # "AuthPolicy CRD not available" on LLMInferenceServices in September 2026
 # testing (the controller cached CRD discovery). Not needed on RHOAI 3.5.2.
 apiVersion: operators.coreos.com/v1alpha1
