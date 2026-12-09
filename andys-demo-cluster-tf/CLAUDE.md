@@ -80,6 +80,9 @@ Once Terraform is down to only `aws_vpc`:
    `-vpce-private-router` group, delete just that group with
    `aws ec2 delete-security-group`. Terraform's retry then finishes the VPC.
    Anything else left in the VPC: stop and ask.
+4. If Terraform's VPC retry runs out first, the destroy fails with
+   `DependencyViolation` and only the VPC is left in state. Re-run the same
+   targeted destroy: the plan should show 1 to destroy (the VPC).
 
 Record the PV volume IDs (`oc get pv`) before destroying, so you can check for
 orphaned EBS volumes afterwards.
