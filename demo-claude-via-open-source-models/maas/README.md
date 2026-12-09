@@ -1,10 +1,12 @@
 # Models-as-a-Service (MaaS) for Claude Code on RHOAI
 
-> **Superseded:** the MaaS platform setup now lives in
-> [`openshift-ai-maas/`](../../openshift-ai-maas/), which every MaaS demo uses
-> as a prerequisite. Follow that README and then the main
-> [README](../README.md) of this demo. This page is kept for reference; paths
-> to the moved files point at the new folder.
+> **Superseded. Do not run these commands on a cluster set up with
+> [`openshift-ai-maas/`](../../openshift-ai-maas/).** The MaaS platform setup
+> now lives there, and every MaaS demo uses it as a prerequisite: follow that
+> README and then the main [README](../README.md) of this demo. Re-running
+> this page's PostgreSQL step would replace the database credentials and break
+> MaaS, and its namespace step would strip the project namespace's labels.
+> The page is kept for reference only.
 
 Enable Red Hat-native API key authentication, rate limiting, and usage tracking for vLLM model endpoints using RHOAI Models-as-a-Service.
 
@@ -81,23 +83,11 @@ oc get secret authorino-server-cert -n kuadrant-system
 
 ## Step 5: Deploy PostgreSQL
 
-MaaS stores API keys, subscriptions, and usage data in PostgreSQL. It must be running before enabling MaaS in the DSC.
-
-Generate a password and update `postgres.yaml`:
-
-```bash
-PG_PASSWORD=$(openssl rand -base64 16 | tr -d '=+/')
-echo "PostgreSQL password: $PG_PASSWORD"
-# Replace BOTH instances of REPLACE_WITH_GENERATED_PASSWORD in postgres.yaml
-```
-
-Then apply:
-
-```bash
-oc apply -f ../../openshift-ai-maas/maas/postgres.yaml
-oc wait --for=condition=Available deployment/postgres \
-  -n redhat-ods-applications --timeout=120s
-```
+MaaS stores API keys, subscriptions, and usage data in PostgreSQL. Deploy it
+with step 2 of [`openshift-ai-maas/`](../../openshift-ai-maas/README.md#2-enable-maas-and-deploy-postgresql),
+which generates the password, keeps it out of the terminal, and skips the step
+when PostgreSQL already exists. Do not apply `postgres.yaml` on its own: its
+`REPLACE_ME` placeholders would become the database password.
 
 ## Step 6: Label Namespaces and Create Gateway
 

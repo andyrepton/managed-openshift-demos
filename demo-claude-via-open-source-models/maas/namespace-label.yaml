@@ -1,3 +1,8 @@
+# Do not apply this file on a cluster set up from the main README: it only
+# carries the gateway-access label, so applying it strips the other labels
+# that cluster-setup/ai-project/namespace.yaml sets (opendatahub.io/dashboard).
+# The label now lives in that file. Kept for the superseded maas/README.md.
+#
 # The model namespace needs the gateway-access label, otherwise the
 # model's HTTPRoute gets NotAllowedByListeners and MaaS can't route to it.
 apiVersion: v1

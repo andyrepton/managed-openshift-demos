@@ -292,7 +292,7 @@ oc patch maassubscription claude-code-demo-subscription -n models-as-a-service \
 ## Testing
 
 Use a MaaS API key from a member of `claude-code-users` (see the prerequisite
-demo, Step 7). Keep it out of your shell history:
+demo, Step 5). Keep it out of your shell history:
 
 ```bash
 export SR_URL="https://$(oc get route semantic-router -n openshift-ingress -o jsonpath='{.spec.host}')"
@@ -334,7 +334,7 @@ ask "Compare several approaches to designing a distributed rate limiter across r
 ### Before you go on stage
 
 - Use the MaaS API key of a **non-admin** member of `claude-code-users` (see
-  the prerequisite demo, Step 7), not cluster-admin's.
+  the prerequisite demo, Step 5), not cluster-admin's.
 - Warm up both tiers a few minutes beforehand by running the requests in
   [Testing](#testing). The first request after vLLM starts is slow, and the
   frontier provider can be slow to answer its first request.

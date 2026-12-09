@@ -201,17 +201,20 @@ curl -s -o /dev/null -w '%{http_code}\n' "https://maas.${CLUSTER_DOMAIN}/v1/mode
 
 ## For consumer demos
 
-A demo that serves models through this base adds, in its own namespace:
+A demo that serves models through this base adds:
 
-- The `maas.opendatahub.io/gateway-access: "true"` label on the model
-  namespace. Without it the model's HTTPRoute gets `NotAllowedByListeners`
-  and MaaS cannot route to it.
-- Its models as `LLMInferenceService`s with the `maas-default-gateway`
-  (namespace `openshift-ingress`) as their router gateway.
-- A `MaaSModelRef` per model, a `MaaSAuthPolicy` and a `MaaSSubscription` in
-  the `models-as-a-service` namespace, and the users or group they grant.
-  After adding a user to a group, wait about 90 seconds before creating their
-  API key: group membership is cached.
+- The `maas.opendatahub.io/gateway-access: "true"` label on its model
+  namespace, in the same manifest as the namespace's other labels. Without
+  it the model's HTTPRoute gets `NotAllowedByListeners` and MaaS cannot route
+  to it.
+- Its models as `LLMInferenceService`s in the model namespace, with the
+  `maas-default-gateway` (namespace `openshift-ingress`) as their router
+  gateway.
+- A `MaaSModelRef` per model, in the model namespace.
+- A `MaaSAuthPolicy` and a `MaaSSubscription` in the `models-as-a-service`
+  namespace, and the users or group they grant. After adding a user to a
+  group, wait about 90 seconds before creating their API key: group
+  membership is cached.
 
 Users create API keys at `https://maas.<cluster-domain>/v1/api-keys`.
 [`../demo-claude-via-open-source-models/`](../demo-claude-via-open-source-models/)
@@ -246,7 +249,8 @@ oc delete route maas-api-external -n openshift-ingress
 oc delete envoyfilter maas-payload-processing-timeout-override -n openshift-ingress
 oc delete -f maas/stream-timeout-envoyfilter.yaml
 
-# MaaS infrastructure
+# MaaS infrastructure. Deleting postgres.yaml also deletes its PVC, and with
+# it all API keys and subscription records: they cannot be recovered.
 oc delete -f maas/gateway.yaml
 oc delete -f maas/postgres.yaml
 oc delete -f maas/authorino.yaml
@@ -260,6 +264,7 @@ oc patch datasciencecluster default-dsc --type merge \
 oc delete -f operators/rhcl.yaml
 oc delete -f operators/opentelemetry.yaml
 oc delete -f operators/cluster-observability-operator.yaml
+# Keep cert-manager while RHOAI is installed: RHOAI v3 requires it.
 oc delete -f operators/cert-manager.yaml
 ```
 
