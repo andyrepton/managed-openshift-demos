@@ -141,6 +141,8 @@ MaaS gateway's pods.
 
 ## Prerequisites
 
+- [`../openshift-ai-maas/`](../openshift-ai-maas/) deployed (MaaS gateway, auth
+  and usage dashboards).
 - [`../demo-claude-via-open-source-models/`](../demo-claude-via-open-source-models/)
   deployed with MaaS and at least the Qwen model, on RHOAI 3.5.2. This demo
   adds models to that demo's `claude-code-demo-subscription` and uses its
@@ -385,8 +387,8 @@ so you never have to refer to step numbers.
 To close, point out that every call in Terminal 1 went through MaaS: the user
 was authenticated before routing, and each tier call was authenticated, rate
 limited and metered under the router's ServiceAccount. (Showing this in the
-RHOAI usage dashboards relies on the prerequisite demo's MaaS setup, which
-enables usage monitoring in its Step 5; not yet verified with this demo.)
+RHOAI usage dashboards relies on the usage monitoring that
+`../openshift-ai-maas/` enables; not yet verified with this demo.)
 
 ### If something goes wrong
 

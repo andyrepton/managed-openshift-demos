@@ -1,5 +1,11 @@
 # Models-as-a-Service (MaaS) for Claude Code on RHOAI
 
+> **Superseded:** the MaaS platform setup now lives in
+> [`openshift-ai-maas/`](../../openshift-ai-maas/), which every MaaS demo uses
+> as a prerequisite. Follow that README and then the main
+> [README](../README.md) of this demo. This page is kept for reference; paths
+> to the moved files point at the new folder.
+
 Enable Red Hat-native API key authentication, rate limiting, and usage tracking for vLLM model endpoints using RHOAI Models-as-a-Service.
 
 > **Note**: MaaS is available in RHOAI 3.5. It is the recommended approach for model serving governance in OpenShift AI.
@@ -10,7 +16,7 @@ MaaS replaces LiteLLM's auth and usage tracking with a fully Red Hat-supported s
 
 - **API key auth** via Kuadrant/Authorino
 - **Per-user token quotas** via MaaSSubscription CRDs
-- **Usage dashboards** in the OpenShift AI console (Perses, on the Cluster Observability Operator), enabled in Step 5 of the [main README](../README.md)
+- **Usage dashboards** in the OpenShift AI console (Perses, on the Cluster Observability Operator), enabled by [`openshift-ai-maas/`](../../openshift-ai-maas/README.md#4-enable-usage-monitoring)
 - **Self-service keys** from the OpenShift AI dashboard (Gen AI Studio)
 - **GitOps-friendly** subscription management via CRDs
 
@@ -37,7 +43,7 @@ Cursor ----------------------^
 MaaS uses Prometheus for usage tracking. Enable user workload monitoring if not already enabled:
 
 ```bash
-oc apply -f monitoring.yaml
+oc apply -f ../../openshift-ai-maas/maas/monitoring.yaml
 ```
 
 ## Step 2: Install Red Hat Connectivity Link
@@ -52,12 +58,12 @@ oc get csv -n openshift-operators | grep rhcl
 # Should show "Succeeded"
 ```
 
-> **Note**: A copy of this subscription is also available at `cluster-setup/operators/rhcl.yaml` for use in your operator installation step.
+> **Note**: A copy of this subscription is also available at `../../openshift-ai-maas/operators/rhcl.yaml` for use in your operator installation step.
 
 ## Step 3: Create Kuadrant
 
 ```bash
-oc apply -f kuadrant.yaml
+oc apply -f ../../openshift-ai-maas/maas/kuadrant.yaml
 oc wait --for=condition=Ready kuadrant/kuadrant -n kuadrant-system --timeout=300s
 ```
 
@@ -66,7 +72,7 @@ oc wait --for=condition=Ready kuadrant/kuadrant -n kuadrant-system --timeout=300
 Authorino handles API key validation. The service annotation triggers OpenShift service-ca to generate the TLS certificate:
 
 ```bash
-oc apply -f authorino.yaml
+oc apply -f ../../openshift-ai-maas/maas/authorino.yaml
 
 # Verify
 oc get authorino -n kuadrant-system
@@ -88,7 +94,7 @@ echo "PostgreSQL password: $PG_PASSWORD"
 Then apply:
 
 ```bash
-oc apply -f postgres.yaml
+oc apply -f ../../openshift-ai-maas/maas/postgres.yaml
 oc wait --for=condition=Available deployment/postgres \
   -n redhat-ods-applications --timeout=120s
 ```
@@ -99,7 +105,7 @@ The MaaS gateway uses namespace selectors. Both `redhat-ods-applications` **and*
 
 ```bash
 oc apply -f namespace-label.yaml
-oc apply -f gateway.yaml
+oc apply -f ../../openshift-ai-maas/maas/gateway.yaml
 oc wait --for=condition=Programmed gateway/maas-default-gateway \
   -n openshift-ingress --timeout=120s
 ```
@@ -211,7 +217,7 @@ The MaaS gateway needs an external Route for API key creation and external acces
 
 ```bash
 CLUSTER_DOMAIN=$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')
-sed "s/REPLACE_WITH_CLUSTER_DOMAIN/${CLUSTER_DOMAIN}/" maas-api-external-route.yaml | oc apply -f -
+sed "s/REPLACE_WITH_CLUSTER_DOMAIN/${CLUSTER_DOMAIN}/" ../../openshift-ai-maas/maas/maas-api-external-route.yaml | oc apply -f -
 ```
 
 ### Create API keys
@@ -323,7 +329,7 @@ oc scale deployment/kuadrant-operator-controller-manager -n openshift-operators 
 
 1. Apply the stream timeout EnvoyFilter:
 ```bash
-oc apply -f stream-timeout-envoyfilter.yaml
+oc apply -f ../../openshift-ai-maas/maas/stream-timeout-envoyfilter.yaml
 ```
 
 2. Patch the payload-processing EnvoyFilter to disable timeouts:
@@ -344,21 +350,21 @@ oc get envoyfilter -n openshift-ingress payload-processing -o json | \
 
 ### Gateway OOMKilled
 
-See the data-science-gateway ConfigMap memory fix in `gateway.yaml`, which increases istio-proxy memory to 2Gi.
+See the data-science-gateway ConfigMap memory fix in `../../openshift-ai-maas/maas/gateway.yaml`, which increases istio-proxy memory to 2Gi.
 
 ## File Summary
 
 | File | Purpose |
 |------|---------|
 | `operator.yaml` | Red Hat Connectivity Link operator subscription |
-| `kuadrant.yaml` | Kuadrant CR + namespace |
-| `authorino.yaml` | Authorino CR + TLS service |
-| `monitoring.yaml` | Enable User Workload Monitoring |
-| `postgres.yaml` | PostgreSQL deployment, secrets, PVC, service |
-| `gateway.yaml` | MaaS gateway + memory ConfigMap |
-| `namespace-label.yaml` | Gateway access label for redhat-ods-applications + claude-code-demo |
+| `../../openshift-ai-maas/maas/kuadrant.yaml` | Kuadrant CR + namespace |
+| `../../openshift-ai-maas/maas/authorino.yaml` | Authorino CR + TLS service |
+| `../../openshift-ai-maas/maas/monitoring.yaml` | Enable User Workload Monitoring |
+| `../../openshift-ai-maas/maas/postgres.yaml` | PostgreSQL deployment, secrets, PVC, service |
+| `../../openshift-ai-maas/maas/gateway.yaml` | MaaS gateway + memory ConfigMap |
+| `namespace-label.yaml` | Gateway access label for claude-code-demo (redhat-ods-applications is labelled by `openshift-ai-maas/`) |
 | `datasciencecluster-maas.yaml` | Instructions for patching DSC to enable MaaS |
-| `maas-api-external-route.yaml` | External Route for MaaS gateway (templated hostname) |
+| `../../openshift-ai-maas/maas/maas-api-external-route.yaml` | External Route for MaaS gateway (templated hostname) |
 | `../models/granite-llm-inference-service.yaml` | LLMInferenceService for Granite |
 | `../models/qwen3-8-llm-inference-service.yaml` | LLMInferenceService for Qwen |
 | `model-refs.yaml` | MaaSModelRef registrations |

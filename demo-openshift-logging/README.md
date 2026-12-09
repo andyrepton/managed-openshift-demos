@@ -21,7 +21,7 @@ Tested: 2026-11-04, ROSA HCP 4.22.12, Logging 6.6.2, Loki Operator 6.6.2, Cluste
   Loki operators.
 * The Cluster Observability Operator, for the console's Logs view. If it is not
   installed yet:
-  `oc apply -f ../demo-claude-via-open-source-models/cluster-setup/operators/cluster-observability-operator.yaml`.
+  `oc apply -f ../openshift-ai-maas/operators/cluster-observability-operator.yaml`.
 * `oc` CLI with cluster-admin access, and `curl` and `jq` for the verify step.
 
 ## Ahead of time

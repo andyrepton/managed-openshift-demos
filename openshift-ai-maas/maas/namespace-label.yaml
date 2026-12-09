@@ -1,0 +1,9 @@
+# MaaS only routes to namespaces carrying the gateway-access label.
+# Consumer demos label their own model namespace in the same way, otherwise
+# the model's HTTPRoute gets NotAllowedByListeners.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: redhat-ods-applications
+  labels:
+    maas.opendatahub.io/gateway-access: "true"

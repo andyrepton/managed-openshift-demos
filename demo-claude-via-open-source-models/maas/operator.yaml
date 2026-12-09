@@ -1,5 +1,5 @@
-# Duplicate of ../cluster-setup/operators/rhcl.yaml. The main README installs
-# RHCL from that copy in Step 2, early, for install ordering; this copy keeps
+# Duplicate of ../../openshift-ai-maas/operators/rhcl.yaml. openshift-ai-maas installs
+# RHCL from that copy in its step 1, early, for install ordering; this copy keeps
 # the maas/ guide self-contained.
 apiVersion: operators.coreos.com/v1alpha1
 kind: Subscription
