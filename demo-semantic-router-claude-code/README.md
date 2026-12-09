@@ -385,8 +385,8 @@ so you never have to refer to step numbers.
 To close, point out that every call in Terminal 1 went through MaaS: the user
 was authenticated before routing, and each tier call was authenticated, rate
 limited and metered under the router's ServiceAccount. (Showing this in the
-RHOAI usage dashboards needs the prerequisite demo's Usage Monitoring setup;
-not yet verified with this demo.)
+RHOAI usage dashboards relies on the prerequisite demo's MaaS setup, which
+enables usage monitoring in its Step 5; not yet verified with this demo.)
 
 ### If something goes wrong
 

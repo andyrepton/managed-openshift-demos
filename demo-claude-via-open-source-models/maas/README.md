@@ -10,7 +10,7 @@ MaaS replaces LiteLLM's auth and usage tracking with a fully Red Hat-supported s
 
 - **API key auth** via Kuadrant/Authorino
 - **Per-user token quotas** via MaaSSubscription CRDs
-- **Usage dashboards** via Prometheus/Grafana (User Workload Monitoring)
+- **Usage dashboards** in the OpenShift AI console (Perses, on the Cluster Observability Operator), enabled in Step 5 of the [main README](../README.md)
 - **Self-service keys** from the OpenShift AI dashboard (Gen AI Studio)
 - **GitOps-friendly** subscription management via CRDs
 
