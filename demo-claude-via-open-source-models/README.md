@@ -241,6 +241,48 @@ oc patch odhdashboardconfig odh-dashboard-config \
   -p '{"spec":{"dashboardConfig":{"genAiStudio":true,"observabilityDashboard":true}}}'
 ```
 
+Enable usage monitoring, so the OpenShift AI dashboard shows token usage per
+user and model (see [Usage Monitoring](#usage-monitoring-maas)). The Cluster
+Observability Operator and OpenTelemetry operator were installed in Step 2.
+First, give the DSCInitialization metrics storage. This makes the RHOAI
+operator create the MonitoringStack, Perses, Prometheus and Thanos querier in
+`redhat-ods-monitoring`:
+
+```bash
+oc patch dsci default-dsci --type=merge -p '
+spec:
+  monitoring:
+    metrics:
+      storage:
+        retention: "7d"
+        size: "5Gi"
+'
+
+# Wait for the monitoring stack and Perses
+for c in MonitoringStackAvailable PersesAvailable; do
+  until [ "$(oc get dsci default-dsci -o jsonpath="{.status.conditions[?(@.type==\"$c\")].status}")" = True ]; do sleep 10; done
+  echo "$c: True"
+done
+```
+
+Then turn on MaaS telemetry for per-user and per-model metrics. MaaS creates
+the `default-tenant` MaasTenantConfig once it is running:
+
+```bash
+until oc get maastenantconfig default-tenant -n models-as-a-service >/dev/null 2>&1; do sleep 10; done
+oc patch maastenantconfig default-tenant -n models-as-a-service --type=merge -p '
+spec:
+  telemetry:
+    enabled: true
+    metrics:
+      captureModelUsage: true
+      captureUser: true
+'
+```
+
+> **Note:** `captureUser` records the user's identity on every request. Check
+> GDPR and privacy requirements before enabling it in production.
+
 ### Step 6: Download and Deploy Models
 
 Create the HuggingFace token Secret the download Jobs use. `read -rs` keeps
@@ -625,52 +667,11 @@ For tasks 1-5, switch between Granite and Qwen inside the same Claude Code sessi
 
 ## Usage Monitoring (MaaS)
 
-RHOAI provides built-in Perses dashboards for monitoring token usage, authorized calls, and rate limiting per user and model. The Cluster Observability Operator and OpenTelemetry operator are already installed (Step 2). Two additional patches enable the dashboards.
-
-### Configure Metrics in DSCI
-
-Patch the DSCInitialization to enable metrics collection with storage. This triggers the RHOAI operator to auto-create the MonitoringStack, Perses server, Prometheus, and Thanos querier in `redhat-ods-monitoring`:
-
-```bash
-oc patch dsci default-dsci --type=merge -p '
-spec:
-  monitoring:
-    metrics:
-      storage:
-        retention: "7d"
-        size: "5Gi"
-'
-```
-
-Wait for the monitoring stack and Perses to become available:
-
-```bash
-for c in MonitoringStackAvailable PersesAvailable; do
-  echo "$c: $(oc get dsci default-dsci -o jsonpath="{.status.conditions[?(@.type==\"$c\")].status}")"
-done
-# Both should show True
-```
-
-### Enable MaaS Telemetry
-
-Patch the MaasTenantConfig to enable per-user and per-model usage metrics:
-
-```bash
-oc patch maastenantconfig default-tenant -n models-as-a-service --type=merge -p '
-spec:
-  telemetry:
-    enabled: true
-    metrics:
-      captureModelUsage: true
-      captureUser: true
-'
-```
-
-> **Note:** Enabling `captureUser` logs user identity per request. Ensure GDPR/privacy compliance before enabling in production.
+RHOAI provides built-in Perses dashboards for monitoring token usage, authorized calls, and rate limiting per user and model. Step 5 enables them as part of the MaaS setup.
 
 ### Accessing the Dashboard
 
-The `observabilityDashboard` flag was enabled in Step 5. The MaaS usage dashboard is available in the OpenShift AI console at **Observe & monitor → Dashboard**. It shows:
+The MaaS usage dashboard is available in the OpenShift AI console at **Observe & monitor → Dashboard**. It shows:
 
 - **Authorized calls** per model and user
 - **Token usage** (input/output) per model
@@ -678,6 +679,19 @@ The `observabilityDashboard` flag was enabled in Step 5. The MaaS usage dashboar
 - **Request latency** breakdown
 
 The dashboards are auto-managed Perses dashboards (`PersesDashboard` resources in `redhat-ods-monitoring`). There are no CLI or REST API endpoints for usage data. The dashboard is the only interface in RHOAI 3.5.
+
+Usage reaches the dashboard a few minutes after the requests: Limitador's
+counters go through the OpenTelemetry collector into the RHOAI Prometheus
+(about 5 minutes for the first data after telemetry is enabled). Per-user
+counts start from when telemetry was enabled, so send some traffic well before
+showing the dashboard. To check that data is arriving:
+
+```bash
+oc exec -n redhat-ods-monitoring prometheus-data-science-monitoringstack-0 -c prometheus -- \
+  curl -sk --get https://localhost:9090/api/v1/query \
+  --data-urlencode 'query=sum by (model, user) (authorized_hits_total{user!=""})' \
+  | jq '.data.result[] | {model: .metric.model, user: .metric.user, tokens: .value[1]}'
+```
 
 
 ## Alternative Approaches
