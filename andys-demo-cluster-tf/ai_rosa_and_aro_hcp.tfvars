@@ -1,4 +1,4 @@
-# ROSA (eu-west-2, g7e.2xlarge - L40S 96GB)
+# ROSA (eu-west-2, g7e.2xlarge - RTX PRO 6000 Blackwell 96GB)
 create_rosa                   = true
 create_vpc                    = true
 deploy_ai_machine_pool        = true
