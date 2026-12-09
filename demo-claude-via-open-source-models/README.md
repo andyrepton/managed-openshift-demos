@@ -312,7 +312,9 @@ Wait for models to load:
 
 ```bash
 oc get llminferenceservice -n claude-code-demo -w
-# Should show READY=True after ~5 minutes
+# Should show READY=True after ~5 minutes once the vLLM image is cached on the
+# node. On a new GPU node, allow about 17 minutes: the first image pull alone
+# takes about 7.5 minutes.
 ```
 
 ### Step 7: Register Models and Create User Access
