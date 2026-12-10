@@ -8,10 +8,10 @@ We currently have **infinite timeouts** (0s) in multiple places. This was done t
 
 | Component | Setting | File | Risk Level |
 |-----------|---------|------|------------|
-| Stream idle timeout | `0s` (infinite) | `maas/stream-timeout-envoyfilter.yaml` | 🔴 HIGH |
-| Request timeout | `0s` (infinite) | `maas/stream-timeout-envoyfilter.yaml` | 🔴 HIGH |
-| Connection idle timeout | `0s` (infinite) | `maas/stream-timeout-envoyfilter.yaml` | 🔴 HIGH |
-| Max stream duration | `0s` (infinite) | `maas/stream-timeout-envoyfilter.yaml` | 🔴 HIGH |
+| Stream idle timeout | `0s` (infinite) | `openshift-ai-maas/maas/stream-timeout-envoyfilter.yaml` | 🔴 HIGH |
+| Request timeout | `0s` (infinite) | `openshift-ai-maas/maas/stream-timeout-envoyfilter.yaml` | 🔴 HIGH |
+| Connection idle timeout | `0s` (infinite) | `openshift-ai-maas/maas/stream-timeout-envoyfilter.yaml` | 🔴 HIGH |
+| Max stream duration | `0s` (infinite) | `openshift-ai-maas/maas/stream-timeout-envoyfilter.yaml` | 🔴 HIGH |
 | Payload processing timeout | `0s` (infinite) | Patched `payload-processing` EnvoyFilter | 🔴 HIGH |
 | Payload processing gRPC timeout | `0s` (infinite) | Patched `payload-processing` EnvoyFilter | 🔴 HIGH |
 | aiohttp total timeout | `0` (infinite) | `litellm-gateway/litellm-deployment.yaml` | 🟡 MEDIUM |
@@ -23,7 +23,7 @@ We currently have **infinite timeouts** (0s) in multiple places. This was done t
 | Component | Setting | File | Risk Level |
 |-----------|---------|------|------------|
 | Route timeout (LiteLLM) | `10m` (600s) | `litellm-gateway/litellm-route.yaml` | ✅ OK |
-| Route timeout (MaaS) | `10m` (600s) | `maas/maas-api-external-route.yaml` | ✅ OK (added 2026-09-09, see below) |
+| Route timeout (MaaS) | `10m` (600s) | `openshift-ai-maas/maas/maas-api-external-route.yaml` | ✅ OK (added 2026-09-09, see below) |
 | LiteLLM request timeout | `600s` (10m) | `litellm-gateway/litellm-deployment.yaml` | ✅ OK |
 | aiohttp connect timeout | `60s` | `litellm-gateway/litellm-deployment.yaml` | ✅ OK |
 
@@ -66,7 +66,7 @@ Based on actual usage patterns:
 ### Recommended Values
 
 ```yaml
-# Envoy/Istio (maas/stream-timeout-envoyfilter.yaml)
+# Envoy/Istio (openshift-ai-maas/maas/stream-timeout-envoyfilter.yaml)
 stream_idle_timeout: 300s        # 5 minutes (was: 0s)
 request_timeout: 900s             # 15 minutes (was: 0s)
 idle_timeout: 1800s               # 30 minutes (was: 0s)
@@ -159,7 +159,7 @@ oc logs -n claude-code-demo litellm-xxx | grep timeout
 3. **Ultimate fallback:**
 ```bash
 # Restore infinite timeouts (DEV ONLY)
-oc apply -f maas/stream-timeout-envoyfilter.yaml  # With 0s values
+oc apply -f openshift-ai-maas/maas/stream-timeout-envoyfilter.yaml  # With 0s values
 ```
 
 ## Recommendation
@@ -187,7 +187,7 @@ oc apply -f maas/stream-timeout-envoyfilter.yaml  # With 0s values
 **Immediate (for this repo):**
 - [ ] Document current infinite timeouts as "DEV/TESTING ONLY"
 - [ ] Add production-safe timeout values in comments
-- [ ] Create `maas/stream-timeout-envoyfilter-production.yaml` with finite values
+- [ ] Create `openshift-ai-maas/maas/stream-timeout-envoyfilter-production.yaml` with finite values
 
 **Before Production:**
 - [ ] Replace infinite timeouts with recommended values
@@ -237,7 +237,7 @@ Investigated responses being "cut off" mid-generation after switching the Opus s
 
 ### Root causes identified
 
-1. **`maas-api-external` route missing the router timeout annotation.** OpenShift Routes default to a 30s HAProxy `timeout server`. Non-streaming requests to `maas.apps...` die with a 504 at exactly 30s whenever generation takes longer (the model is silent until the first token, so 30s of "no data" trips the timeout). Streaming requests are unaffected because token deltas keep the connection active, which is why Claude Code (always streaming) mostly worked while manual `curl` debugging kept failing. **Fix:** added `haproxy.router.openshift.io/timeout: 10m` to `maas/maas-api-external-route.yaml`.
+1. **`maas-api-external` route missing the router timeout annotation.** OpenShift Routes default to a 30s HAProxy `timeout server`. Non-streaming requests to `maas.apps...` die with a 504 at exactly 30s whenever generation takes longer (the model is silent until the first token, so 30s of "no data" trips the timeout). Streaming requests are unaffected because token deltas keep the connection active, which is why Claude Code (always streaming) mostly worked while manual `curl` debugging kept failing. **Fix:** added `haproxy.router.openshift.io/timeout: 10m` to `openshift-ai-maas/maas/maas-api-external-route.yaml`.
 
 2. **LiteLLM `NotFoundError: Model Group=qwen3-8-27b`** in gateway logs during the model swap. Caused by a transition window where Qwen 3.6 was scaled down before Qwen 3.8 was wired into LiteLLM's config. A mid-session 400/NotFound manifests exactly like the assistant "stopping halfway". Lesson: when swapping models, bring the replacement up and verified in the gateway *before* removing the old one (the GPU deadlock gotcha [delete InferenceService, apply, recreate] makes this order awkward, so plan the swap window).
 

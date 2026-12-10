@@ -70,11 +70,10 @@ Both routes pass through the MaaS gateway for authentication and usage tracking 
 ## Directory Layout
 
 ```
-cluster-setup/          Cluster prerequisites (operators, RHOAI configuration)
-  operators/            Additional operator subscriptions (cert-manager, COO, OTel, RHCL)
-  ai-project/           Namespace, DataScienceCluster, and vLLM ServingRuntime
+cluster-setup/
+  ai-project/           Project namespace and vLLM ServingRuntime
 models/                 Model PVCs, download jobs, chat templates, LLMInferenceServices
-maas/                   MaaS infrastructure (RHCL, Kuadrant, Authorino, PostgreSQL, gateway, auth)
+maas/                   This demo's MaaS objects (model refs, auth policy, subscription)
 litellm-gateway/        LiteLLM API translation layer (Anthropic ↔ OpenAI)
 alternatives/           Alternative approaches (direct vLLM without MaaS)
 docs/                   Documentation and blog posts
@@ -83,6 +82,7 @@ docs/                   Documentation and blog posts
 ## Prerequisites
 
 - [`openshift-ai/`](../openshift-ai/) demo deployed (NFD, NVIDIA GPU Operator, RHOAI)
+- [`openshift-ai-maas/`](../openshift-ai-maas/) deployed (MaaS gateway, auth, PostgreSQL and usage dashboards)
 - A ROSA (AWS) or ARO (Azure) cluster with GPU machine pool(s)
   - ROSA: Use `../andys-demo-cluster-tf` with `ai_rosa.tfvars` (set GPU pool replicas to 2)
   - ARO: Ensure GPU quota is available (e.g. `Standard_NC24ads_A100_v4` or `Standard_NV36ads_A10_v5`)
@@ -92,7 +92,7 @@ docs/                   Documentation and blog posts
 
 ### GPU Requirements
 
-Both models require a GPU with at least 24GB VRAM (FP8 quantisation). Running both simultaneously needs 2 GPU nodes. If you only have 1 GPU node, deploy Qwen only (see the single-model instructions in Steps 6-8). The g7e.2xlarge (96GB) provides significant headroom for large context windows.
+Both models require a GPU with at least 24GB VRAM (FP8 quantisation). Running both simultaneously needs 2 GPU nodes. If you only have 1 GPU node, deploy Qwen only (see the single-model instructions in Steps 4 and 5). The g7e.2xlarge (96GB) provides significant headroom for large context windows.
 
 | Platform | Instance Type | GPU | VRAM |
 |----------|--------------|-----|------|
@@ -118,172 +118,28 @@ terraform apply -var-file=ai_rosa.tfvars -var ai_gpu_replicas=2
 
 Ensure your ARO cluster has a GPU machine pool. For ARO HCP, use `../andys-demo-cluster-tf` with `ai_aro_hcp.tfvars`. Refer to the `aro-hcp/` module or create a GPU node pool via the Azure portal.
 
-### Step 2: Install Prerequisite Operators
+### Step 2: Verify Prerequisites
 
-```bash
-# cert-manager (required by RHOAI v3)
-oc apply -f cluster-setup/operators/cert-manager.yaml
-# Wait for the cert-manager CSV first: until it installs there is no deployment
-# to wait on, and `oc wait --all` fails at once with "no matching resources".
-# Match it by name: CSVs of operators installed for all namespaces (such as
-# RHOAI) are copied into every namespace and would match "Succeeded" too.
-until oc get csv -n cert-manager-operator 2>/dev/null | grep cert-manager-operator | grep -q Succeeded; do sleep 10; done
-oc wait --for=condition=Available deployment -n cert-manager-operator --all --timeout=300s
-
-# Red Hat Connectivity Link (provides Kuadrant + Authorino for MaaS).
-# Installed here, early: testing in September 2026 found KServe's
-# llmisvc-controller-manager cached CRD discovery at startup and missed the
-# AuthPolicy CRD if RHCL arrived later (see maas/README.md, Troubleshooting).
-# On RHOAI 3.5.2 (November 2026) a later install was picked up without a restart.
-oc apply -f cluster-setup/operators/rhcl.yaml
-
-# Cluster Observability Operator (required for MaaS usage dashboards)
-oc apply -f cluster-setup/operators/cluster-observability-operator.yaml
-
-# Red Hat build of OpenTelemetry (required for MaaS metrics collection)
-oc apply -f cluster-setup/operators/opentelemetry.yaml
-```
-
-### Step 3: Verify GPU and RHOAI Prerequisites
-
-Ensure the [`openshift-ai/`](../openshift-ai/) demo is deployed. Verify GPUs are discovered and RHOAI is running:
+Check the [`openshift-ai/`](../openshift-ai/README.md#verify) and
+[`openshift-ai-maas/`](../openshift-ai-maas/README.md#verify) Verify sections
+pass, then confirm GPUs are discovered and RHOAI is running:
 
 ```bash
 oc get nodes -l nvidia.com/gpu.present=true
 oc get csv -n redhat-ods-operator
 ```
 
-### Step 4: Configure OpenShift AI
+### Step 3: Create the Project
 
-Enable MaaS, then deploy PostgreSQL, where MaaS stores API keys and
-subscriptions. MaaS creates its infrastructure namespace
-(`redhat-ai-gateway-infra`) when it is enabled, and PostgreSQL's connection
-Secret (`maas-db-config`) must go there, so PostgreSQL has to come second. MaaS
-waits for that Secret and starts once it exists.
+Create the project namespace (it carries the label the MaaS gateway needs to
+route to its models) and deploy the vLLM ServingRuntime:
 
 ```bash
-# Create the project namespace
 oc apply -f cluster-setup/ai-project/namespace.yaml
-
-# Enable MaaS (aigateway) on the DataScienceCluster that openshift-ai/ created.
-# Patch it: applying a full DSC would switch off components other demos use.
-oc patch datasciencecluster default-dsc --type merge \
-  --patch-file cluster-setup/ai-project/data-science-cluster-patch.yaml
-
-# Wait for MaaS to create its infrastructure namespace
-until oc get namespace redhat-ai-gateway-infra >/dev/null 2>&1; do sleep 10; done
-
-# Generate a password and substitute it for BOTH REPLACE_ME placeholders.
-# It is only stored in the Secrets; nothing needs it later, so it is not printed.
-PG_PASSWORD=$(openssl rand -base64 16 | tr -d '=+/')
-sed "s/REPLACE_ME/$PG_PASSWORD/g" maas/postgres.yaml | oc apply -f -
-unset PG_PASSWORD
-oc wait --for=condition=Available deployment/postgres \
-  -n redhat-ods-applications --timeout=120s
-```
-
-Wait for KServe to be fully ready (this can take several minutes on first install):
-
-```bash
-oc wait --for=condition=Available deployment/kserve-controller-manager \
-  -n redhat-ods-applications --timeout=600s
-```
-
-Then deploy the vLLM ServingRuntime:
-
-```bash
 oc apply -f cluster-setup/ai-project/serving-runtime.yaml
 ```
 
-### Step 5: Set Up MaaS Infrastructure
-
-MaaS provides Red Hat-native API key authentication, per-user token quotas, and usage tracking. All commands in this step use files from the `maas/` directory.
-
-```bash
-# Enable User Workload Monitoring (for Prometheus metrics)
-oc apply -f maas/monitoring.yaml
-
-# Red Hat Connectivity Link (Kuadrant + Authorino) was installed in Step 2.
-# Check it is ready:
-oc get csv -n openshift-operators | grep rhcl-operator
-# Should show "Succeeded"
-
-# Create Kuadrant instance
-# Note: Kuadrant requires the Gateway API provider (Istio) that KServe installs.
-# If Kuadrant reports "MissingDependency", recreate the Kuadrant operator pod
-# (OLM reverts `oc rollout restart` on the Deployments it owns, so the old pod
-# keeps running and never re-checks):
-#   oc delete pod -n openshift-operators -l app=kuadrant,control-plane=controller-manager
-oc apply -f maas/kuadrant.yaml
-oc wait --for=condition=Ready kuadrant/kuadrant -n kuadrant-system --timeout=300s
-
-# Set up Authorino (API key validation)
-oc apply -f maas/authorino.yaml
-```
-
-Create the MaaS gateway:
-
-```bash
-# Label namespace for gateway access
-oc apply -f maas/namespace-label.yaml
-
-# Create the gateway
-oc apply -f maas/gateway.yaml
-oc wait --for=condition=Programmed gateway/maas-default-gateway \
-  -n openshift-ingress --timeout=120s
-```
-
-Enable Gen AI Studio in the dashboard:
-
-```bash
-oc patch odhdashboardconfig odh-dashboard-config \
-  -n redhat-ods-applications --type=merge \
-  -p '{"spec":{"dashboardConfig":{"genAiStudio":true,"observabilityDashboard":true}}}'
-```
-
-Enable usage monitoring, so the OpenShift AI dashboard shows token usage per
-user and model (see [Usage Monitoring](#usage-monitoring-maas)). The Cluster
-Observability Operator and OpenTelemetry operator were installed in Step 2.
-First, give the DSCInitialization metrics storage. This makes the RHOAI
-operator create the MonitoringStack, Perses, Prometheus and Thanos querier in
-`redhat-ods-monitoring`:
-
-```bash
-oc patch dsci default-dsci --type=merge -p '
-spec:
-  monitoring:
-    metrics:
-      storage:
-        retention: "7d"
-        size: "5Gi"
-'
-
-# Wait for the monitoring stack and Perses
-for c in MonitoringStackAvailable PersesAvailable; do
-  until [ "$(oc get dsci default-dsci -o jsonpath="{.status.conditions[?(@.type==\"$c\")].status}")" = True ]; do sleep 10; done
-  echo "$c: True"
-done
-```
-
-Then turn on MaaS telemetry for per-user and per-model metrics. MaaS creates
-the `default-tenant` MaasTenantConfig once it is running:
-
-```bash
-until oc get maastenantconfig default-tenant -n models-as-a-service >/dev/null 2>&1; do sleep 10; done
-oc patch maastenantconfig default-tenant -n models-as-a-service --type=merge -p '
-spec:
-  telemetry:
-    enabled: true
-    metrics:
-      captureModelUsage: true
-      captureUser: true
-'
-```
-
-> **Note:** `captureUser` records the user's identity on every request. Check
-> GDPR and privacy requirements before enabling it in production.
-
-### Step 6: Download and Deploy Models
+### Step 4: Download and Deploy Models
 
 Create the HuggingFace token Secret the download Jobs use. `read -rs` keeps
 the token off the screen and out of your shell history, and piping it keeps it
@@ -359,7 +215,7 @@ oc get llminferenceservice -n claude-code-demo -w
 # takes about 7.5 minutes.
 ```
 
-### Step 7: Register Models and Create User Access
+### Step 5: Register Models and Create User Access
 
 Register the models with MaaS, create user access, and set up token quotas:
 
@@ -406,11 +262,11 @@ oc get maasauthpolicies -n models-as-a-service
 oc get maassubscriptions -n models-as-a-service
 ```
 
-Create the MaaS external route and API key:
+Create a MaaS API key for LiteLLM (the MaaS API route comes from
+`openshift-ai-maas/`):
 
 ```bash
 CLUSTER_DOMAIN=$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')
-sed "s/REPLACE_WITH_CLUSTER_DOMAIN/${CLUSTER_DOMAIN}/" maas/maas-api-external-route.yaml | oc apply -f -
 ```
 
 **On ROSA / standard OCP:**
@@ -445,7 +301,7 @@ echo "Your MaaS API key: $MAAS_KEY"
 echo "Save this: it is only shown once."
 ```
 
-### Step 8: Deploy the LiteLLM Gateway
+### Step 6: Deploy the LiteLLM Gateway
 
 Claude Code uses the Anthropic Messages API, which requires a translation layer to reach vLLM's OpenAI-compatible backend. LiteLLM handles this and provides model name aliasing.
 
@@ -469,19 +325,7 @@ oc apply -f litellm-gateway/litellm-route.yaml
 oc wait --for=condition=Available deployment/litellm-gateway -n claude-code-demo --timeout=120s
 ```
 
-### Step 9: Apply Streaming Timeout Fixes
-
-The MaaS gateway has default timeouts that kill long-running streaming responses. Apply these fixes:
-
-```bash
-# Stream idle timeout override (sets to infinite)
-oc apply -f maas/stream-timeout-envoyfilter.yaml
-
-# Payload processing timeout override (MaaS controller sets 300s, this overrides to infinite)
-oc apply -f maas/payload-processing-timeout-override.yaml
-```
-
-### Step 10: Test the Setup
+### Step 7: Test the Setup
 
 The first request to each model may be slow (30-60s) while vLLM compiles CUDA graphs. Send a warm-up request first.
 
@@ -662,36 +506,17 @@ For tasks 1-5, switch between Granite and Qwen inside the same Claude Code sessi
 - **Prompt caching**: Not available. All tokens are processed on every request. This increases latency and GPU utilisation compared to Claude's cached prompt handling
 - **Long context**: Granite is configured for 131K tokens, Qwen for 262K (vs Claude's 200K). Context is comparable, but without prompt caching, long contexts are more expensive to process
 - **Multi-step reasoning**: Open-source models may struggle with complex, multi-tool workflows that require planning across many steps. Single-step tasks (code generation, file edits, explanations) work well
-- **First request latency**: vLLM compiles CUDA graphs on the first request after startup, causing 30-60 second delays. Step 11 includes a warm-up step to trigger this before you start using Claude Code
-- **Streaming timeouts**: The MaaS gateway's payload processing has 300s default timeouts that kill long-running responses. Step 10 applies EnvoyFilter overrides to disable these. LiteLLM is configured with a 180s per-request timeout and 2 retries, so transient failures recover in ~3 minutes instead of hanging for 10
+- **First request latency**: vLLM compiles CUDA graphs on the first request after startup, causing 30-60 second delays. Step 7 includes a warm-up step to trigger this before you start using Claude Code
+- **Streaming timeouts**: The MaaS gateway's payload processing has 300s default timeouts that kill long-running responses. `openshift-ai-maas/` applies EnvoyFilter overrides to disable these. LiteLLM is configured with a 180s per-request timeout and 2 retries, so transient failures recover in ~3 minutes instead of hanging for 10
 
 ## Usage Monitoring (MaaS)
 
-RHOAI provides built-in Perses dashboards for monitoring token usage, authorized calls, and rate limiting per user and model. Step 5 enables them as part of the MaaS setup.
-
-### Accessing the Dashboard
-
-The MaaS usage dashboard is available in the OpenShift AI console at **Observe & monitor → Dashboard**. It shows:
-
-- **Authorized calls** per model and user
-- **Token usage** (input/output) per model
-- **Rate-limited requests** when token quotas are exceeded
-- **Request latency** breakdown
-
-The dashboards are auto-managed Perses dashboards (`PersesDashboard` resources in `redhat-ods-monitoring`). There are no CLI or REST API endpoints for usage data. The dashboard is the only interface in RHOAI 3.5.
-
-Usage reaches the dashboard a few minutes after the requests: Limitador's
-counters go through the OpenTelemetry collector into the RHOAI Prometheus
-(about 5 minutes for the first data after telemetry is enabled). Per-user
-counts start from when telemetry was enabled, so send some traffic well before
-showing the dashboard. To check that data is arriving:
-
-```bash
-oc exec -n redhat-ods-monitoring prometheus-data-science-monitoringstack-0 -c prometheus -- \
-  curl -sk --get https://localhost:9090/api/v1/query \
-  --data-urlencode 'query=sum by (model, user) (authorized_hits_total{user!=""})' \
-  | jq '.data.result[] | {model: .metric.model, user: .metric.user, tokens: .value[1]}'
-```
+Token usage per user and model shows in the OpenShift AI console at
+**Observe & monitor → Dashboard**, from the usage monitoring that
+[`openshift-ai-maas/`](../openshift-ai-maas/README.md#usage-dashboards) sets up.
+Usage appears a few minutes after the requests, so send some traffic well
+before showing the dashboard. That README also has a command to check that
+token data is arriving.
 
 
 ## Alternative Approaches
@@ -706,13 +531,10 @@ vLLM natively supports the Anthropic Messages API, so Claude Code can connect di
 # Remove LiteLLM gateway
 oc delete -f litellm-gateway/
 
-# Remove MaaS access, external route, and timeout fixes
-oc delete route maas-api-external -n openshift-ingress 2>/dev/null
+# Remove MaaS access
 oc delete -f maas/subscription.yaml
 oc delete -f maas/auth-policy.yaml
 oc delete -f maas/model-refs.yaml
-oc delete envoyfilter maas-payload-processing-timeout-override -n openshift-ingress
-oc delete -f maas/stream-timeout-envoyfilter.yaml
 
 # Remove LLMInferenceServices and chat templates
 oc delete -f models/granite-llm-inference-service.yaml
@@ -725,29 +547,17 @@ oc delete -f models/qwen3-8-download-job.yaml
 oc delete -f models/granite-pvc.yaml
 oc delete -f models/qwen3-8-pvc.yaml
 
-# Remove MaaS infrastructure
-oc delete -f maas/gateway.yaml
-oc delete -f maas/postgres.yaml
-oc delete -f maas/authorino.yaml
-oc delete -f maas/kuadrant.yaml
-
-# Remove AI project, and switch MaaS off on the shared DataScienceCluster
+# Remove the AI project
 oc delete -f cluster-setup/ai-project/serving-runtime.yaml
-oc patch datasciencecluster default-dsc --type merge \
-  -p '{"spec":{"components":{"aigateway":{"managementState":"Removed"}}}}'
 oc delete -f cluster-setup/ai-project/namespace.yaml
 
-# Remove this demo's operators (optional: other workloads may depend on these)
-oc delete -f cluster-setup/operators/rhcl.yaml
-oc delete -f cluster-setup/operators/opentelemetry.yaml
-oc delete -f cluster-setup/operators/cluster-observability-operator.yaml
-oc delete -f cluster-setup/operators/cert-manager.yaml
-
+# MaaS itself: see the Cleanup section of ../openshift-ai-maas/
 # GPU operators and RHOAI itself: see the Cleanup section of ../openshift-ai/
 
-# Tear down the cluster (if using terraform)
+# Tear down the cluster (if using terraform). Always target the module: an
+# untargeted destroy removes every cluster in the shared state.
 cd ../andys-demo-cluster-tf
-terraform destroy -var-file=ai_rosa.tfvars
+terraform destroy -target=module.rosa -var-file=ai_rosa.tfvars
 ```
 
 ## Troubleshooting
@@ -763,7 +573,7 @@ oc get nodes --show-labels | grep gpu
 
 ### LLMInferenceService shows ConfigNotFound
 
-The `baseRefs` reference versioned config names (e.g. `v3-5-2-kserve-config-llm-single-node-template-nvidia-cuda`) that change between RHOAI versions. Step 6 looks them up and substitutes them for the `REPLACE_LLM_*_CONFIG` placeholders; if it picked the wrong ones, or a placeholder was applied unsubstituted, check what's available on your cluster:
+The `baseRefs` reference versioned config names (e.g. `v3-5-2-kserve-config-llm-single-node-template-nvidia-cuda`) that change between RHOAI versions. Step 4 looks them up and substitutes them for the `REPLACE_LLM_*_CONFIG` placeholders; if it picked the wrong ones, or a placeholder was applied unsubstituted, check what's available on your cluster:
 
 ```bash
 oc get llminferenceserviceconfig -A
@@ -782,7 +592,7 @@ oc logs job/download-granite-4-1-30b -n claude-code-demo
 
 ### First request is very slow
 
-This is normal. vLLM compiles CUDA graphs and warms up the KV cache on the first request after startup, which can take 30-60 seconds. Subsequent requests will be much faster. The warm-up step in Step 8 triggers this so it's done before you start using Claude Code.
+This is normal. vLLM compiles CUDA graphs and warms up the KV cache on the first request after startup, which can take 30-60 seconds. Subsequent requests will be much faster. The warm-up step in Step 7 triggers this so it's done before you start using Claude Code.
 
 ### vLLM pod crashes (OOM)
 

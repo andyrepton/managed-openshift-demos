@@ -1,7 +1,8 @@
 # demo-semantic-router-claude-code
 
 vLLM Semantic Router (vSR) picks a model tier per request for Claude Code, on
-top of `../demo-claude-via-open-source-models/` (models and MaaS only).
+top of `../openshift-ai-maas/` (MaaS) and `../demo-claude-via-open-source-models/`
+(its models, subscription and `claude-code-users` group only).
 
 ## Architecture (decided 2026-11-03)
 

@@ -27,12 +27,12 @@ models/
 └── qwen3-8-llm-inference-service.yaml   # LLMInferenceService (MaaS)
 ```
 
-The HuggingFace token is not a file: Step 6 of the main README creates the
+The HuggingFace token is not a file: Step 4 of the main README creates the
 `hf-token` Secret from stdin.
 
 ## Deploying Models
 
-These `LLMInferenceService` resources deploy models via the MaaS gateway, which provides API key auth, rate limiting, and usage tracking. Requires the MaaS stack from `maas/`.
+These `LLMInferenceService` resources deploy models via the MaaS gateway, which provides API key auth, rate limiting, and usage tracking. Requires the MaaS base from [`openshift-ai-maas/`](../../openshift-ai-maas/).
 
 ```bash
 oc apply -f granite-llm-inference-service.yaml

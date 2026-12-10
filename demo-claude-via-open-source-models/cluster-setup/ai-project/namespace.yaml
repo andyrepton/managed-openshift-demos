@@ -4,3 +4,8 @@ metadata:
   name: claude-code-demo
   labels:
     opendatahub.io/dashboard: "true"
+    # MaaS only routes to namespaces with this label; without it the model's
+    # HTTPRoute gets NotAllowedByListeners. Keep every label for this namespace
+    # in this one file: a second Namespace manifest applied separately would
+    # strip these labels through the last-applied annotation.
+    maas.opendatahub.io/gateway-access: "true"

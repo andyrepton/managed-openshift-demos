@@ -18,7 +18,7 @@ No additional gateway, no API format translation, pure Red Hat stack.
 
 The base demo must already be deployed:
 
-- Operators installed (`cluster-setup/operators/`)
+- [`openshift-ai-maas/`](../../../openshift-ai-maas/) deployed (its operators and MaaS)
 - OpenShift AI configured (`cluster-setup/ai-project/`)
 - At least one model deployed as an InferenceService (`models/`)
 

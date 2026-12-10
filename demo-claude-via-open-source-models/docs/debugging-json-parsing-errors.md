@@ -103,7 +103,7 @@ OR
 ```
 (200 but with DC = downstream disconnect = truncated)
 
-### After Fix (envoy-body-size-fix.yaml applied)
+### After Fix (envoy-body-size-fix.yaml applied; the file was later removed as unused)
 
 **Expected:**
 ```

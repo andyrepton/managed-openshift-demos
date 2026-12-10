@@ -19,8 +19,9 @@ Tested: 2026-11-04, ROSA HCP 4.22.12, RHOAI 3.5.2, in an OpenShift AI workbench 
 
 ## Prerequisites
 
-* A ROSA cluster with OpenShift AI Models-as-a-Service (MaaS) and at least one
-  model, for example from
+* A ROSA cluster with [`../openshift-ai-maas/`](../openshift-ai-maas/) deployed
+  (OpenShift AI Models-as-a-Service), and at least one model with a MaaS
+  subscription and auth policy, for example from
   [`../demo-claude-via-open-source-models/`](../demo-claude-via-open-source-models/)
   (this README uses its `claude-code-demo-subscription` and `claude-code-demo-auth`).
 * `oc` logged in as a cluster administrator, to grant the workbench access.
