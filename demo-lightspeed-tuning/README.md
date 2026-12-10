@@ -9,7 +9,7 @@ external MCP servers with three authentication modes and RBAC for users, with
 the model served by Red Hat OpenShift AI. It is here to show Lightspeed
 answering from live cluster data when backed by a self-hosted model.
 
-Tested: 2026-11-04, ROSA HCP 4.22.12, Lightspeed operator 2.0.0, Granite 4.1 30B through MaaS (external MCP servers not tested).
+Tested: 2026-12-10, ROSA HCP 4.22.12, Lightspeed operator 2.0.2, Granite 4.1 30B through MaaS from `openshift-ai-maas/` (external MCP servers not tested).
 
 ## Why Tool Calls Fail
 
@@ -37,11 +37,15 @@ Common causes of poor tool calling in Lightspeed:
 
 ## Prerequisites
 
-This demo assumes the LLM is served by OpenShift AI (RHOAI) with vLLM, potentially on a different cluster. You need:
+This demo assumes the LLM is served by OpenShift AI (RHOAI) with vLLM through
+Models-as-a-Service, potentially on a different cluster. You need:
 
-- The RHOAI model serving inference endpoint URL
-- An API token for the inference endpoint
-- A model with good tool calling support (e.g. Granite, Llama 3.1+, Mistral)
+- [`openshift-ai-maas/`](../openshift-ai-maas/) deployed on the cluster serving
+  the model
+- A model behind MaaS with good tool calling support, for example Granite 4.1
+  30B from [`../demo-claude-via-open-source-models/`](../demo-claude-via-open-source-models/)
+  (deploy both of its models, which needs two GPU nodes)
+- A MaaS API key for a subscription that includes that model
 
 ## Setup
 

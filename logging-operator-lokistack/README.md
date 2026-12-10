@@ -9,7 +9,7 @@ own. It is here as the shared base for the repo's LokiStack demo,
 [demo-openshift-logging](../demo-openshift-logging), so that demo only
 contains the stage steps.
 
-Tested: 2026-11-04, ROSA HCP 4.22.12, Logging 6.6.2, Loki Operator 6.6.2.
+Tested: 2026-12-10, ROSA HCP 4.22.12, Logging 6.6.3, Loki Operator 6.6.3.
 
 ## Prerequisites
 
