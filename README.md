@@ -70,7 +70,8 @@ In a managed environment, the cloud provider and Red Hat handle the cluster's li
 * **[Custom Universal Developer Image](./demo-custom-udi):** Build a Dev Spaces workspace image with newer runtimes and the approved AI assistants baked in.
 * **[Segregated GitOps](./demo-deploying-segregated-gitops):** Per-team ArgoCD instances managed by a central platform team.
 * **[Source-to-Image & Dev Spaces](./demo-source2image):** Build and deploy from source with S2I and browser-based IDEs.
-* **[Service Mesh App Deployment](./demo-deploying-an-app-with-service-mesh):** Enroll applications in OpenShift Service Mesh.
+* **[Service Mesh App Deployment](./demo-deploying-an-app-with-service-mesh):** Add Bookinfo to OpenShift Service Mesh 3 with labels, expose it through a gateway, and prove mutual TLS.
+* **[OpenShift Service Mesh 3](./openshift-service-mesh):** Installs Service Mesh 3 (Istio and its CNI plugin) and Kiali. Prerequisite for the mesh demo.
 * **[OpenShift Dev Spaces](./openshift-devspaces):** Installs Dev Spaces. Prerequisite for the Dev Spaces demos.
 * **[OpenShift GitOps](./openshift-gitops):** Installs the OpenShift GitOps (Argo CD) operator. Prerequisite for the GitOps demos.
 

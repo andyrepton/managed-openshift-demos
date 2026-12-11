@@ -1,0 +1,17 @@
+# Service Mesh 3 creates no Routes for gateways (Service Mesh 2 did, with
+# Istio OpenShift Routing), so this Route exposes the injected ingress gateway
+# through the OpenShift router. It avoids a LoadBalancer Service, which would
+# create an extra AWS load balancer on ROSA. Plain HTTP for the demo.
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: istio-ingressgateway
+  namespace: bookinfo
+spec:
+  port:
+    targetPort: http2
+  to:
+    kind: Service
+    name: istio-ingressgateway
+    weight: 100
+  wildcardPolicy: None

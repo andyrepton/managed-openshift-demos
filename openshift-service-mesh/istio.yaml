@@ -1,0 +1,23 @@
+# The Istio control plane. Replaces the Service Mesh 2 ServiceMeshControlPlane.
+# Cluster-scoped. With the InPlace strategy the IstioRevision is also named
+# "default", so workloads join with the istio-injection=enabled label.
+# spec.version is left out so the operator picks its default (latest) Istio.
+# If the cluster has RHEL/RHCOS 10 nodes, the docs require
+# spec.values.global.nativeNftables: true (check with: oc get nodes -o wide;
+# ROSA HCP 4.22.12 ran RHCOS 9.8 on 2026-12-11, so it was not needed).
+apiVersion: sailoperator.io/v1
+kind: Istio
+metadata:
+  name: default
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  namespace: istio-system
+  updateStrategy:
+    type: InPlace
+  values:
+    meshConfig:
+      discoverySelectors:
+        - matchLabels:
+            istio-discovery: enabled

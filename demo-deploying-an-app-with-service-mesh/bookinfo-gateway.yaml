@@ -1,0 +1,51 @@
+# Istio Gateway and VirtualService for Bookinfo: the gateway pods labelled
+# istio=ingressgateway (ingress-gateway.yaml) listen on 8080 and send
+# /productpage and its assets to the productpage service.
+#
+# Copied unchanged on 2026-12-11 from the OpenShift Service Mesh Istio samples:
+# https://github.com/openshift-service-mesh/istio/blob/057fab5aa9971ec05bf3de8064038f33d1e2b187/samples/bookinfo/networking/bookinfo-gateway.yaml
+# (branch release-1.31, Istio 1.31 as shipped in Service Mesh 3.5).
+# Apply with -n bookinfo: the sample sets no namespace.
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: bookinfo-gateway
+spec:
+  # The selector matches the ingress gateway pod labels.
+  # If you installed Istio using Helm following the standard documentation, this would be "istio=ingress"
+  selector:
+    istio: ingressgateway # use istio default controller
+  servers:
+  - port:
+      number: 8080
+      name: http
+      protocol: HTTP
+    hosts:
+    - "*"
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: bookinfo
+spec:
+  hosts:
+  - "*"
+  gateways:
+  - bookinfo-gateway
+  http:
+  - match:
+    - uri:
+        exact: /productpage
+    - uri:
+        prefix: /static
+    - uri:
+        exact: /login
+    - uri:
+        exact: /logout
+    - uri:
+        prefix: /api/v1/products
+    route:
+    - destination:
+        host: productpage
+        port:
+          number: 9080
