@@ -12,7 +12,7 @@ as the control point between AI coding tools and many models, building on the
 [Claude Code with open-source models](../demo-claude-via-open-source-models/)
 demo.
 
-Tested: 2026-11-04, ROSA HCP 4.22.12, RHOAI 3.5.2, vSR v0.4.0, with a stand-in frontier model (hard prompts not yet verified end to end).
+Tested: 2026-12-10, ROSA HCP 4.22.12, RHOAI 3.5.5, vSR v0.4.0, on `openshift-ai-maas/`, with a LiteLLM-fronted stand-in frontier model (buffered frontier responses rejected as documented; a canonical Anthropic frontier model not yet tested).
 
 > **Status: working with temporary workarounds.** Read
 > [Decisions and temporary workarounds](#decisions-and-temporary-workarounds)
@@ -388,7 +388,9 @@ To close, point out that every call in Terminal 1 went through MaaS: the user
 was authenticated before routing, and each tier call was authenticated, rate
 limited and metered under the router's ServiceAccount. (Showing this in the
 RHOAI usage dashboards relies on the usage monitoring that
-`../openshift-ai-maas/` enables; not yet verified with this demo.)
+`../openshift-ai-maas/` enables. On 2026-12-10 the frontier tier's tokens
+showed under the router's ServiceAccount, while local-tier calls were counted
+but their tokens were not, so token quotas do not yet limit the local tier.)
 
 ### If something goes wrong
 

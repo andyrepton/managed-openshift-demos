@@ -9,7 +9,7 @@ infrastructure and then application logs arrive in the console. It is here to
 show that logging on ROSA can be customised and kept in the customer's own S3
 storage, with no AWS keys on the cluster.
 
-Tested: 2026-11-04, ROSA HCP 4.22.12, Logging 6.6.2, Loki Operator 6.6.2, Cluster Observability Operator 1.5.4. Logs checked through the LokiStack gateway; the console's Logs view was enabled but not looked at by a person.
+Tested: 2026-12-10, ROSA HCP 4.22.12, Logging 6.6.3, Loki Operator 6.6.3, Cluster Observability Operator 1.5.6 (installed by `openshift-ai-maas/`). Logs checked through the LokiStack gateway; the console's Logs view was enabled but not looked at by a person.
 
 ## Prerequisites
 
