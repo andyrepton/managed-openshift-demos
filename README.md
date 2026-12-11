@@ -15,6 +15,9 @@ In a managed environment, the cloud provider and Red Hat handle the cluster's li
 * **[Multi-Region ROSA](./demo-multi-region-rosa):** Multi-region failover with Route53 and Global Accelerator.
 * **[Stretched Layer 2 onto ROSA](./demo-stretched-layer2-onto-rosa):** Bridge factory-floor L2 protocols to VMs on ROSA via VXLAN/VPN.
 * **[BGP Direct Routing on ROSA HCP](./demo-bgp-on-rosa):** Advertise pod and VM networks directly to the physical fabric with BGP.
+* **[BGP Direct Routing and OpenShift Virtualization on ARO](./demo-bgp-on-aro):** Reach a VM on ARO at its own IP from a peered VNet, with no NAT or load balancer.
+* **[BGP Cloud Connector](./bgp-cloud-connector):** Installs the BGP Cloud Connector operator. Prerequisite for the BGP demos.
+* **[ROSA HCP with an Admin User](./rosa-hcp-with-user-add):** Standalone Terraform that builds a ROSA HCP cluster with roles, OIDC and an htpasswd admin user in one apply.
 
 ### AWS Integration
 
@@ -25,12 +28,14 @@ In a managed environment, the cloud provider and Red Hat handle the cluster's li
 ### Observability & Logging
 
 * **[OpenShift Logging with LokiStack](./demo-openshift-logging):** Deploy LokiStack-based logging on ROSA.
+* **[Logging and Loki Operators](./logging-operator-lokistack):** Installs the OpenShift Logging and Loki operators. Prerequisite for LokiStack logging.
 * **[Multi-Namespace Log & Metrics Forwarding](./demo-multi-namespace-log-metrics-forwarding):** Per-team log/metrics forwarding to New Relic using COO and OpenTelemetry.
 
 ### Multi-Cluster & Hybrid
 
 * **[Hybrid Centralized Logging](./demo-hybrid-logging):** Forward logs from an on-prem OpenShift cluster to a ROSA LokiStack for centralized observability.
 * **[Hybrid ACM Management](./demo-hybrid-acm):** Manage an on-prem cluster from a ROSA hub with ACM governance policies, app deployment, and observability.
+* **[Service Interconnect (Skupper)](./rh-interconnect):** Installs the community Skupper operator behind Red Hat Service Interconnect.
 
 ### Virtualization & Migration
 
@@ -38,6 +43,8 @@ In a managed environment, the cloud provider and Red Hat handle the cluster's li
 * **[OpenShift Virt on OSD (GCP)](./demo-openshift-virt-on-osd):** OpenShift Virtualization on bare-metal GCP instances.
 * **[Multi-Cloud VM Migration (MTV)](./demo-mtv-migration-multi-cloud):** Cross-cluster VM migration with the Migration Toolkit for Virtualization.
 * **[Cross-Cluster Live VM Migration](./demo-cross-cluster-live-migration):** Bidirectional live VM migration between on-prem and ROSA using MTV and a stretched L2 network.
+* **[OpenShift Virtualization](./openshift-virt):** Installs OpenShift Virtualization and its HyperConverged resource. Prerequisite for the VM demos.
+* **[Migration Toolkit for Virtualization](./mtv):** Installs MTV and its controller. Prerequisite for the VM migration demos.
 
 ### AI & Machine Learning
 
@@ -49,6 +56,7 @@ In a managed environment, the cloud provider and Red Hat handle the cluster's li
 * **[Model as a Service (MaaS)](./demo-maas-on-rosa):** LLM inference via OpenAI-compatible MaaS API.
 * **[GitLab Duo on ROSA](./demo-gitlab-duo-on-rosa):** GitLab + Duo AI code assistant with in-cluster LLM serving.
 * **[Tuning OpenShift Lightspeed](./demo-lightspeed-tuning):** Improve Lightspeed tool calling against a self-hosted model.
+* **[Claude Code with vLLM Semantic Router](./demo-semantic-router-claude-code):** One model name for Claude Code: everyday coding runs on local GPUs, hard reasoning goes to a frontier model.
 
 ### Developer Portal (Red Hat Developer Hub)
 
@@ -63,6 +71,8 @@ In a managed environment, the cloud provider and Red Hat handle the cluster's li
 * **[Segregated GitOps](./demo-deploying-segregated-gitops):** Per-team ArgoCD instances managed by a central platform team.
 * **[Source-to-Image & Dev Spaces](./demo-source2image):** Build and deploy from source with S2I and browser-based IDEs.
 * **[Service Mesh App Deployment](./demo-deploying-an-app-with-service-mesh):** Enroll applications in OpenShift Service Mesh.
+* **[OpenShift Dev Spaces](./openshift-devspaces):** Installs Dev Spaces. Prerequisite for the Dev Spaces demos.
+* **[OpenShift GitOps](./openshift-gitops):** Installs the OpenShift GitOps (Argo CD) operator. Prerequisite for the GitOps demos.
 
 -----
 
