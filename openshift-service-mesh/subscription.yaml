@@ -1,12 +1,17 @@
+# Red Hat OpenShift Service Mesh 3 Operator (Sail Operator).
+# Installs cluster-wide into openshift-operators, which already has the global
+# OperatorGroup, so no OperatorGroup is needed here.
+# Do not install this on a cluster that runs Service Mesh 2 (servicemeshoperator).
 apiVersion: operators.coreos.com/v1alpha1
 kind: Subscription
 metadata:
-  name: servicemeshoperator
+  name: servicemeshoperator3
   namespace: openshift-operators
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
 spec:
   channel: stable
   installPlanApproval: Automatic
-  name: servicemeshoperator
+  name: servicemeshoperator3
   source: redhat-operators
   sourceNamespace: openshift-marketplace
-  startingCSV: servicemeshoperator.v2.6.11

@@ -1,0 +1,17 @@
+# Kiali Operator provided by Red Hat. Service Mesh 3 no longer installs Kiali
+# itself, so it has its own subscription.
+# The package name kiali-ossm is not stated in the Service Mesh 3.5 docs; it is
+# in redhat-operators (channel stable, Kiali 2.33.2 on 2026-12-11).
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: kiali-ossm
+  namespace: openshift-operators
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  channel: stable
+  installPlanApproval: Automatic
+  name: kiali-ossm
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace

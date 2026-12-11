@@ -1,0 +1,14 @@
+# Makes Prometheus the Istio metrics provider, so user workload monitoring
+# (and Kiali, through Thanos) gets the istio_* metrics.
+apiVersion: telemetry.istio.io/v1
+kind: Telemetry
+metadata:
+  name: enable-prometheus-metrics
+  namespace: istio-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  metrics:
+  - providers:
+    - name: prometheus
