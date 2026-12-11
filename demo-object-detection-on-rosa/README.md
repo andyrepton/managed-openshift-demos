@@ -9,7 +9,7 @@ image, so it needs no GPU and no extra platform setup, and works on any
 OpenShift cluster with CPU workers. It is here as a quick, visual example of
 serving an AI model as a normal application on OpenShift.
 
-Tested: 2026-11-04, ROSA HCP 4.22.12. 2026-12-14, OSD on GCP 4.22.13 (S2I
+Tested: 2026-12-11, ROSA HCP 4.22.12. 2026-12-14, OSD on GCP 4.22.13 (S2I
 build 2 to 3 minutes).
 
 ## Prerequisites

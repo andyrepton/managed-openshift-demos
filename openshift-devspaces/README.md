@@ -8,7 +8,7 @@ nothing to set up on their laptop. A GitOps install through OpenShift GitOps is 
 It is here as the base for the repo's in-cluster development demos, such as
 `demo-source2image`, `demo-custom-udi` and `demo-opencode-devspaces`.
 
-Tested: 2026-11-04, ROSA HCP 4.22.12, Dev Spaces 3.31.2. 2026-12-14, OSD on GCP
+Tested: 2026-12-11, ROSA HCP 4.22.12, Dev Spaces 3.31.5. 2026-12-14, OSD on GCP
 4.22.13, Dev Spaces 3.31.5 (operator install under 1 minute, CheCluster Active
 in about 5 minutes; two workspaces opened side by side by a person in the
 browser).
