@@ -87,6 +87,19 @@ Once Terraform is down to only `aws_vpc`:
 Record the PV volume IDs (`oc get pv`) before destroying, so you can check for
 orphaned EBS volumes afterwards.
 
+Two other failures leave part of the cluster's resources in state. In both,
+re-plan the same targeted destroy, check it lists only what is left, and apply
+it:
+
+- **`Can't poll cluster state`** while waiting for the cluster deletion (seen
+  twice in December 2026). Check OCM first: both times the cluster was already
+  gone, and the re-plan no longer listed it.
+- **`BucketNotEmpty`** on the LokiStack bucket of a cluster built with
+  `deploy_lokistack_machine_pool`: the bucket has no `force_destroy`, and S3
+  will not delete a bucket that still holds Loki's logs. Emptying it deletes
+  data, so ask first; delete every object version and delete marker
+  (`aws s3api list-object-versions`, then `aws s3api delete-objects`).
+
 ## LokiStack (`rosa/modules/lokistack/`)
 
 - The S3 bucket must use `AES256` (SSE-S3), not `aws:kms`. KMS needs extra IAM
