@@ -3,8 +3,10 @@ module "rosa-graviton-machine-pool" {
   source  = "terraform-redhat/rosa-hcp/rhcs//modules/machine-pool"
   version = "1.6.3"
 
+  # ROSA HCP caps machine pool names at 15 characters. Keep <cluster>-arm
+  # when it fits, so existing pools are not replaced.
   cluster_id        = module.rosa-hcp.cluster_id
-  name              = "${local.cluster_name}-arm"
+  name              = length("${local.cluster_name}-arm") <= 15 ? "${local.cluster_name}-arm" : "arm"
   openshift_version = var.openshift_version
 
   aws_node_pool = {

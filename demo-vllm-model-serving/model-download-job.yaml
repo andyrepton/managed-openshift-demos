@@ -35,6 +35,9 @@ spec:
                 secretKeyRef:
                   name: hf-token
                   key: token
+                  # The model is public, so the token is optional. It only
+                  # avoids Hugging Face rate limits on anonymous downloads.
+                  optional: true
           volumeMounts:
             - name: model-weights
               mountPath: /models

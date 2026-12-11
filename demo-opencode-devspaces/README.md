@@ -16,12 +16,35 @@ Tested: 2026-11-04, ROSA HCP 4.22.12, Dev Spaces 3.31.2, Devstral on a g7e.2xlar
 
 Deploy these in order. Each one depends on the one above it:
 
+0. A ROSA HCP cluster with a 48 GiB+ GPU pool, built with
+   [`andys-demo-cluster-tf/`](../andys-demo-cluster-tf/) and the
+   `ai_rosa.tfvars` preset. Before you apply, read that README's
+   "Credentials for a ROSA-only build" and run its GPU capacity check for
+   your region and instance type, then pass the AZ it finds as
+   `-var ai_gpu_subnet_index=N`. Give the cluster your own name with
+   `-var rosa_cluster_name=<name>`:
+
+   ```bash
+   cd ../andys-demo-cluster-tf
+   ./scripts/test-gpu-capacity-aws.sh eu-west-2 g7e.2xlarge
+   terraform init
+   terraform plan -var-file=ai_rosa.tfvars \
+     -var rosa_cluster_name=<name> -var ai_gpu_subnet_index=<N> -out=rosa.tfplan
+   terraform apply rosa.tfplan
+   ```
+
+   Then create an admin and log in as described in that README.
 1. [`openshift-ai/`](../openshift-ai/): NFD, NVIDIA GPU Operator and RHOAI.
    Needs a GPU machine pool (`deploy_ai_machine_pool = true` in terraform).
 2. [`demo-vllm-model-serving/`](../demo-vllm-model-serving/): Devstral served
-   by vLLM. Needs `$HUGGING_FACE_HUB_TOKEN`.
+   by vLLM. A Hugging Face token is optional, since the model is public.
 3. [`openshift-devspaces/`](../openshift-devspaces/): Dev Spaces operator and
    CheCluster.
+4. Optional: [`demo-custom-udi/`](../demo-custom-udi/), a prebuilt workspace
+   image. This demo's devfile uses the stock UDI, so it works without it.
+
+Opening the workspace needs a person in a browser (the Dev Spaces login), so
+the last checks in step 3 are manual.
 
 On AWS, pick a GPU instance type your region actually offers in the subnet
 terraform selects: `g5.4xlarge` is absent from `eu-west-2c`, and the machine

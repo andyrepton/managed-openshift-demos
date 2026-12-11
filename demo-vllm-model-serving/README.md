@@ -18,15 +18,23 @@ Devstral is Mistral's agentic coding model: 68% SWE-bench Verified, Apache 2.0, 
 
 - [`openshift-ai/`](../openshift-ai/) demo deployed (NFD, NVIDIA GPU Operator, RHOAI)
 - GPU node available with `nvidia.com/gpu` taint
-- A HuggingFace token
+- Optionally, a Hugging Face token. The model is public (Apache-2.0, not
+  gated), so the download works without one; a token only avoids Hugging
+  Face rate limits on anonymous downloads
 - `jq`, for reading the test responses
 
 ## Setup
 
-### 1. Create namespace and HF token secret
+### 1. Create namespace and (optional) HF token secret
 
 ```bash
 oc apply -f namespace.yaml
+```
+
+If you have a Hugging Face token, store it. Skip this if you do not: the
+download job runs without the secret.
+
+```bash
 read -rs HF_TOKEN                   # paste your HuggingFace token, then Enter
 printf '%s' "$HF_TOKEN" | oc create secret generic hf-token \
   -n vllm-model-serving --from-file=token=/dev/stdin

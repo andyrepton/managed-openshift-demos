@@ -64,12 +64,16 @@ provider "azurerm" {
     }
   }
   subscription_id = var.subscription_id
+  # Only register Azure resource providers when an Azure cluster is built,
+  # so a ROSA-only plan changes nothing in the Azure subscription.
+  resource_provider_registrations = var.create_aro || var.create_aro_hcp ? "core" : "none"
 }
 
 provider "azapi" {}
 
 provider "google" {
-  project = var.gcp_project_id
+  # null rather than "" so a plan without OSD does not need a GCP project.
+  project = var.gcp_project_id != "" ? var.gcp_project_id : null
 }
 
 provider "random" {}
