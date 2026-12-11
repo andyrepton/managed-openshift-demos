@@ -51,6 +51,8 @@ Test campaign started 2026-11-04: one cluster build at a time.
 | demo-hybrid-logging | | | not tested | | On-premises demos skipped for now |
 | demo-stretched-layer2-onto-rosa | | | not tested | | On-premises demos skipped for now |
 | demo-cross-cluster-live-migration | | | not tested | | On-premises demos skipped for now |
+| multi-cluster-demos/rosa-blue-green | | | not tested | | Builds two ROSA HCP clusters and a Transit Gateway; to be expanded and tested later (Andy, 2026-12-11) |
+| multi-cluster-demos/rosa-onprem | | | not tested | | Needs an on-premises cluster and a GitHub fork with Actions secrets; to be expanded and tested later (Andy, 2026-12-11) |
 
 ## Fixes found
 

@@ -36,6 +36,8 @@ In a managed environment, the cloud provider and Red Hat handle the cluster's li
 * **[Hybrid Centralized Logging](./demo-hybrid-logging):** Forward logs from an on-prem OpenShift cluster to a ROSA LokiStack for centralized observability.
 * **[Hybrid ACM Management](./demo-hybrid-acm):** Manage an on-prem cluster from a ROSA hub with ACM governance policies, app deployment, and observability.
 * **[Service Interconnect (Skupper)](./rh-interconnect):** Installs the community Skupper operator behind Red Hat Service Interconnect.
+* **[ROSA HCP Blue-Green](./multi-cluster-demos/rosa-blue-green):** Terraform for pairs of ROSA HCP clusters joined by a Transit Gateway, with separately controlled OpenShift versions for zero-downtime upgrades. Not yet tested.
+* **[Hybrid App Deployment](./multi-cluster-demos/rosa-onprem):** Deploy one application to an on-premises cluster and a ROSA cluster from GitHub Actions. Not yet tested.
 
 ### Virtualization & Migration
 
