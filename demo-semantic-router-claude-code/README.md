@@ -331,75 +331,9 @@ ask "Compare several approaches to designing a distributed rate limiter across r
 
 ## Running the demo
 
-### Before you go on stage
-
-- Use the MaaS API key of a **non-admin** member of `claude-code-users` (see
-  the prerequisite demo, Step 5), not cluster-admin's.
-- Warm up both tiers a few minutes beforehand by running the requests in
-  [Testing](#testing). The first request after vLLM starts is slow, and the
-  frontier provider can be slow to answer its first request.
-- Open two terminals side by side with a large font.
-
-### Terminal 1: live routing decisions
-
-This is what the audience watches: one line per model call, showing the
-decision vSR matched and the tier it picked.
-
-```bash
-oc logs -n semantic-router deploy/semantic-router -c router -f \
-  | jq -R -r --unbuffered 'fromjson? | select(.msg == "routing_decision")
-      | "\(.ts[11:19]) decision=\(if (.decision // "") == "" then "-" else .decision end) -> \(.selected_model)"'
-```
-
-### Terminal 2: Claude Code
-
-```bash
-unset CLAUDE_CODE_USE_VERTEX CLOUD_ML_REGION ANTHROPIC_VERTEX_PROJECT_ID ANTHROPIC_API_KEY
-export ANTHROPIC_BASE_URL="https://$(oc get route semantic-router -n openshift-ingress -o jsonpath='{.spec.host}')"
-read -rs ANTHROPIC_AUTH_TOKEN && export ANTHROPIC_AUTH_TOKEN   # paste the MaaS key
-[ -n "$ANTHROPIC_AUTH_TOKEN" ] || echo "KEY MISSING: Claude Code would fall back to your own login"
-export ANTHROPIC_MODEL=vllm-sr-auto
-export ANTHROPIC_DEFAULT_OPUS_MODEL=vllm-sr-auto
-export ANTHROPIC_DEFAULT_SONNET_MODEL=vllm-sr-auto
-export ANTHROPIC_DEFAULT_HAIKU_MODEL=vllm-sr-auto
-cd "$(mktemp -d)" && claude
-```
-
-Use `ANTHROPIC_AUTH_TOKEN`, not `ANTHROPIC_API_KEY`: the latter is sent as
-`x-api-key`, which the gateway does not accept. Map all the default model
-aliases, or Claude Code's background calls use Claude model IDs the gateway
-does not know. Claude Code logs `unrecognized_model` for `vllm-sr-auto` and
-falls back to default model limits; that is expected.
-
-### The walkthrough
-
-Run these in one Claude Code session, in order. Each prompt stands on its own,
-so you never have to refer to step numbers.
-
-| # | Type in Claude Code | Terminal 1 shows | Talking point |
-|:--|:---|:---|:---|
-| 1 | `/status` | nothing | One URL, one model name. The developer does not choose a model. |
-| 2 | `Create hello.py that prints today's date, then run it.` | `decision=everything_else -> local-qwen`, one line per tool call | Everyday coding runs on the open-source model on your own GPUs, at no per-token cost. |
-| 3 | `Compare three architectures for a multi-region rate limiter and justify the trade-offs.` | `decision=hard_to_frontier -> frontier-...` | The router recognised a hard reasoning task and escalated it to the frontier model, with no change on the developer's side. For Q&A: an escalated request carries the conversation so far, code included, to the frontier provider. |
-| 4 | `Summarise the rate limiter design you recommended in two sentences.` | `decision=everything_else -> local-qwen` | The local model just summarised an answer the frontier model wrote: the conversation history travels with the session across models. |
-| 5 | `Add a --utc flag to hello.py and test both modes.` | several `-> local-qwen` lines, never switching | Inside a multi-step task the router holds one model, so tool loops are never split across models. |
-
-To close, point out that every call in Terminal 1 went through MaaS: the user
-was authenticated before routing, and each tier call was authenticated, rate
-limited and metered under the router's ServiceAccount. (Showing this in the
-RHOAI usage dashboards relies on the usage monitoring that
-`../openshift-ai-maas/` enables. On 2026-12-10 the frontier tier's tokens
-showed under the router's ServiceAccount, while local-tier calls were counted
-but their tokens were not, so token quotas do not yet limit the local tier.)
-
-### If something goes wrong
-
-| Symptom | Likely cause |
-|:---|:---|
-| A pause before the first answer of a session | Expected: Claude Code's first request is rejected (`defer_loading`, see [Known limitations](#known-limitations)) and it retries without it |
-| Step 3 is slow or returns an API error | The frontier provider; check it directly through MaaS (see [Testing](#testing)) |
-| `401` or `403` | Wrong key, or the user is not in `claude-code-users` (membership takes about 90 seconds to reach MaaS) |
-| Terminal 1 shows nothing | The router restarted; re-run the `oc logs -f` command |
+The stage script, with the checks before you go on, both terminals, the
+five-step walkthrough and what to do if something goes wrong, is in
+[DEMO.md](DEMO.md).
 
 ## Decisions and temporary workarounds
 
@@ -461,7 +395,7 @@ Revisit every row marked **temporary** when its upstream issue is fixed.
 - A non-admin user in `claude-code-users` can create their own MaaS key and use
   Claude Code through vSR, and cannot read the provider, router or database
   Secrets.
-- The full walkthrough in [Running the demo](#the-walkthrough), run
+- The full walkthrough in [DEMO.md](DEMO.md), run
   interactively in Claude Code as a non-admin user (frontier tier: the
   gpt-oss-120b test endpoint): routing, escalation, history across tiers and a
   stable multi-step tool loop all behaved as described.
