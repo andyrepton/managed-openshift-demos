@@ -69,6 +69,7 @@ In a managed environment, the cloud provider and Red Hat handle the cluster's li
 * **[OpenCode in Dev Spaces](./demo-opencode-devspaces):** AI coding assistant (OpenCode) in Dev Spaces backed by self-hosted vLLM.
 * **[Custom Universal Developer Image](./demo-custom-udi):** Build a Dev Spaces workspace image with newer runtimes and the approved AI assistants baked in.
 * **[Segregated GitOps](./demo-deploying-segregated-gitops):** Per-team ArgoCD instances managed by a central platform team.
+* **[OpenShift Serverless](./openshift-serverless):** Installs the OpenShift Serverless (Knative) operator. A building block for demos that need Knative.
 * **[Source-to-Image & Dev Spaces](./demo-source2image):** Build and deploy from source with S2I and browser-based IDEs.
 * **[Service Mesh App Deployment](./demo-deploying-an-app-with-service-mesh):** Enroll applications in OpenShift Service Mesh.
 * **[OpenShift Dev Spaces](./openshift-devspaces):** Installs Dev Spaces. Prerequisite for the Dev Spaces demos.
