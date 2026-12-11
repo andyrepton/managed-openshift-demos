@@ -9,7 +9,7 @@ external MaaS API endpoint, and usage dashboards that show token use per user
 and model. Demos that serve models through MaaS build on it, so the gateway,
 auth and monitoring setup is written and tested once instead of in every demo.
 
-Tested: 2026-12-09, ROSA HCP 4.22.12, RHOAI 3.5.5, on a new cluster (every setup step and the Verify section run as written).
+Tested: 2026-12-10, ROSA HCP 4.22.12 in eu-north-1, RHOAI 3.5.5, on a new cluster (every setup step and the Verify section run as written); first tested 2026-12-09.
 
 ## Prerequisites
 
@@ -194,9 +194,16 @@ done
 # Telemetry on (should show true)
 oc get maastenantconfig default-tenant -n models-as-a-service -o jsonpath='{.spec.telemetry.enabled}{"\n"}'
 
-# MaaS API reachable and enforcing auth (should show 401)
+# MaaS API reachable and enforcing auth (should show 401). Right after setup
+# it can return 503 for a minute or two while maas-api and the gateway start,
+# so retry for up to 3 minutes.
 CLUSTER_DOMAIN=$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')
-curl -s -o /dev/null -w '%{http_code}\n' "https://maas.${CLUSTER_DOMAIN}/v1/models"
+for i in $(seq 1 18); do
+  code=$(curl -s -o /dev/null -w '%{http_code}' "https://maas.${CLUSTER_DOMAIN}/v1/models")
+  [ "$code" = 401 ] && break
+  sleep 10
+done
+echo "$code"
 ```
 
 ## For consumer demos
