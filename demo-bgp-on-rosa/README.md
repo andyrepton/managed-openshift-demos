@@ -11,7 +11,7 @@ integration with AWS networking on a managed cluster, which matters most for
 OpenShift Virtualization VMs that need to be addressed like ordinary hosts. It
 is a proof of concept for a throwaway cluster.
 
-Tested: 2026-12-02, new ROSA HCP 4.22.12 cluster, bgp-cloud-connector 1.1.1 (catalog) installed through the shared [../bgp-cloud-connector](../bgp-cloud-connector) base and this demo's `operator/` overlay, OpenShift Virtualization 4.22.16: Steps 1 to 5 as written. Step 1 was applied with `-var create_aro=true` and `-target=module.rosa` because the state also held an ARO cluster, and recovered once with `terraform untaint` after the `$(ocm token)` expiry now described there. Not run: reachability from an EC2 instance (none is provided), cleanup. Earlier: 2026-11-05, ROSA HCP 4.22.12, bgp-cloud-connector 1.1.0, OpenShift Virtualization 4.22.12.
+Tested: 2026-12-11, ROSA HCP 4.22.12 (all-in-one test cluster), bgp-cloud-connector 1.2.0 from the catalog through [../bgp-cloud-connector](../bgp-cloud-connector); reachability from an EC2 instance not tested.
 
 Pods and VMs on a Cluster User-Defined Network (CUDN) get IPs that are directly routable from within the VPC: no NodePort, no LoadBalancer, no NAT. This is particularly useful for OpenShift Virtualization VMs that need to be addressed as native hosts on the network.
 
@@ -270,9 +270,12 @@ oc get clusteruserdefinednetwork
 oc get routeadvertisements
 ```
 
-Check BGP peering. Both prefixes should be in the table:
+Check BGP peering. Both prefixes should be in the table. Only the router
+node's FRR pod holds the BGP session (the others print "BGP instance not
+found"), so pick that one:
 ```bash
-FRR_POD=$(oc get pods -n openshift-frr-k8s -l app=frr-k8s -o name | head -1)
+ROUTER_NODE=$(oc get nodes -l bgp_router=true -o jsonpath='{.items[0].metadata.name}')
+FRR_POD=$(oc get pods -n openshift-frr-k8s -l app=frr-k8s --field-selector spec.nodeName="$ROUTER_NODE" -o name)
 oc exec -n openshift-frr-k8s $FRR_POD -c frr -- vtysh -c "show bgp summary"
 oc exec -n openshift-frr-k8s $FRR_POD -c frr -- vtysh -c "show ip bgp"
 ```
@@ -286,8 +289,8 @@ aws ec2 describe-route-tables --region eu-west-2 --filters "Name=vpc-id,Values=$
   --query 'RouteTables[*].Routes[?DestinationCidrBlock==`10.100.0.0/16` || DestinationCidrBlock==`10.101.0.0/16`]'
 ```
 
-Each subnet route table lists both prefixes as `active` (the VPC's main route
-table is not propagated and stays empty). A new Route Server peer takes a
+Each subnet route table, private and public, lists both prefixes as `active`
+(the VPC's main route table is not propagated and stays empty). A new Route Server peer takes a
 minute or two to go from `pending` to `available` before routes appear.
 
 Pods and VMs on a CUDN get two IPs:

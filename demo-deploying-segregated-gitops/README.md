@@ -10,8 +10,7 @@ RBAC controls who can reach it. It is here to show how one central team can hand
 out isolated, self-managed GitOps environments on demand. It needs
 `openshift-gitops` first.
 
-Tested: 2026-11-05, ROSA HCP 4.22.12, OpenShift GitOps 1.22.3 (Applications synced from GitHub `main`);
-2026-12-14, OSD on GCP 4.22.13, OpenShift GitOps 1.22.6 (Applications synced from GitHub `main`).
+Tested: 2026-12-11, ROSA HCP 4.22.12, OpenShift GitOps 1.22.6 (Applications synced from GitHub `main`; team Argo CD UI login not checked); 2026-12-14, OSD on GCP 4.22.13, OpenShift GitOps 1.22.6 (Applications synced from GitHub `main`).
 
 ## Rationale
 
