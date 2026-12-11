@@ -50,7 +50,7 @@ In a managed environment, the cloud provider and Red Hat handle the cluster's li
 
 * **[OpenShift AI Base](./openshift-ai):** GPU infrastructure for all AI demos (NFD, NVIDIA drivers, RHOAI). Prerequisite for demos below.
 * **[OpenShift AI MaaS Base](./openshift-ai-maas):** Models-as-a-Service platform (gateway, auth, PostgreSQL, usage dashboards). Prerequisite for MaaS demos.
-* **[Object Detection on ROSA](./demo-object-detection-on-rosa):** GPU-accelerated object detection model serving with RHOAI.
+* **[Object Detection on ROSA](./demo-object-detection-on-rosa):** YOLO object detection built with source-to-image and served on ordinary CPU workers (no GPU or OpenShift AI).
 * **[vLLM Model Serving](./demo-vllm-model-serving):** Serve Devstral coding model via vLLM on OpenShift AI with RawDeployment.
 * **[Claude Code via Open Source Models](./demo-claude-via-open-source-models):** Run Claude Code against self-hosted LLMs with LiteLLM and MaaS.
 * **[Model as a Service (MaaS)](./demo-maas-on-rosa):** LLM inference via OpenAI-compatible MaaS API.
