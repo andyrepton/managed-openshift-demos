@@ -62,6 +62,7 @@ curl -s https://raw.githubusercontent.com/rh-aiservices-bu/object-detection-rest
   | jq -c '.detections[] | {class, score}'
 # {"class":"Dog","score":0.84...}
 # {"class":"Dog","score":0.79...}
+# then about eight low-score lines ({"class":"Footwear","score":0.13...} to 0.21)
 ```
 
 The service has no web interface: `/` returns the same status as `/status`.

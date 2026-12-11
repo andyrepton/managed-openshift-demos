@@ -19,13 +19,14 @@ Deploy these in order. Each one depends on the one above it:
 1. [`openshift-ai/`](../openshift-ai/): NFD, NVIDIA GPU Operator and RHOAI.
    Needs a GPU machine pool (`deploy_ai_machine_pool = true` in terraform).
 2. [`demo-vllm-model-serving/`](../demo-vllm-model-serving/): Devstral served
-   by vLLM. Needs `$HUGGING_FACE_HUB_TOKEN`.
+   by vLLM. Needs a Hugging Face token (its README reads it with `read -rs`).
 3. [`openshift-devspaces/`](../openshift-devspaces/): Dev Spaces operator and
    CheCluster.
 
 On AWS, pick a GPU instance type your region actually offers in the subnet
-terraform selects: `g5.4xlarge` is absent from `eu-west-2c`, and the machine
-pool API rejects the pool outright rather than falling back to another zone.
+terraform selects: in eu-west-2, `g7e.2xlarge` is offered only in eu-west-2a
+and eu-west-2c (checked 2026-12-11), and the machine pool API rejects the pool
+outright rather than falling back to another zone.
 
 ## Setup
 
@@ -89,10 +90,12 @@ Kilo Code is the agentic one of the three: it sends a system prompt of about
 InferenceService runs with `--max-model-len=65536`, leaving roughly 45k
 tokens for the actual conversation.
 
-**This needs a 48 GiB GPU.** On a 24 GiB A10G (`g5.4xlarge`) the 15.16 GiB of
-weights leave only 3.81 GiB of KV cache, which vLLM caps at 24976 tokens.
-That suits the Kilo CLI but not the extension, which fails on its own system
-prompt and then gives up:
+**This needs a GPU with well over 24 GiB.** Devstral's FP8 weights take 23.3
+GiB of GPU memory (measured 2026-12-11), so a 24 GiB A10G (`g5.4xlarge`) cannot
+load the model at all. On a `g7e.2xlarge` (96 GB RTX PRO 6000) about 61 GiB is
+left for KV cache, about 400,000 tokens. With too little KV cache, the Kilo CLI
+still works but the extension fails on its own system prompt and gives up, as
+an earlier, smaller build did on an A10G:
 
 ```
 This model's maximum context length is 24576 tokens. However, you requested
@@ -131,7 +134,7 @@ model. Check GPU capacity before changing instance type. See
 │  └───────────┘     └─────────────────────────┘  │
 │       ▲                      ▲                  │
 │       │ OpenAI-compatible    │ GPU node          │
-│       │ /v1/chat/completions │ (g5.4xlarge)      │
+│       │ /v1/chat/completions │ (g7e.2xlarge)     │
 └───────┴──────────────────────┴──────────────────┘
 ```
 

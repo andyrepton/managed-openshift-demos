@@ -42,7 +42,7 @@ All AI workloads run in the `claude-code-demo` namespace.
 
 **Between local models (no restart):** Use `/model` in Claude Code to switch:
 - Sonnet/Haiku → Granite 4.1 30B
-- Opus/Fable → Qwen3.6-27B
+- Opus/Fable → Qwen3.8-27B
 
 **Between local and Anthropic (requires restart):**
 ```bash

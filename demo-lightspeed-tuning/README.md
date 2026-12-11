@@ -202,8 +202,8 @@ When you add external MCP servers, the total number of available tools can grow 
 
 ```yaml
 featureGates:
-  - name: MCPServer
-  - name: ToolFiltering
+  - MCPServer
+  - ToolFiltering
 ```
 
 Without tool filtering, all tools are sent to the model on every query, which can exhaust the context window and degrade tool selection quality.

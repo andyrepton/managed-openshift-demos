@@ -50,7 +50,8 @@ oc apply -f serving-runtime.yaml
 oc apply -f inference-service.yaml
 ```
 
-Wait for the predictor pod to become ready (takes 2-3 minutes to load weights):
+Wait for the predictor pod to become ready. On a new GPU node this takes about
+17 minutes, most of it pulling the vLLM image (measured 2026-12-11):
 
 ```bash
 # Wait on the InferenceService, not its pod: the pod does not exist yet

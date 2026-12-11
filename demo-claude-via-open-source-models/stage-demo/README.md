@@ -6,9 +6,9 @@ A REST API for managing product inventory, built with FastAPI.
 
 - `GET /products`: list all products
 - `GET /products/{id}`: get a single product
-- `POST /products`: create a product
-- `PUT /products/{id}`: update a product
-- `DELETE /products/{id}`: delete a product
+- `POST /products/{id}/restock`: add stock to a product
+- `GET /products/low-stock`: list products running low
+- `GET /products/total-value`: total value of the stock
 
 ## Data Model
 
