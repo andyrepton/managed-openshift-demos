@@ -8,7 +8,7 @@ Teams can declare the cloud resources their applications need as Kubernetes
 YAML, next to the applications themselves. It is here to show ROSA acting as a
 control plane for native AWS services as well as for containers.
 
-Tested: 2026-11-05, ROSA HCP 4.22.12, ACK S3 controller 1.13.1 (including Clean Up, then a clean replay).
+Tested: 2026-12-11, ROSA HCP 4.22.12, ACK S3 controller 1.16.0 (Clean Up not run).
 
 ## Overview
 

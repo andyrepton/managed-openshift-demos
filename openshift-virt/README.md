@@ -9,7 +9,7 @@ workloads can move onto the same platform. On Red Hat OpenShift Service on AWS
 runs on ordinary Azure VMs of a supported size. It is here as the base for the
 repo's virtualization demos.
 
-Tested: 2026-11-05, ROSA HCP 4.22.12, OpenShift Virtualization 4.22.12, one m5.metal node. 2026-12-01, ARO 4.22.24 (installed as 4.21.22, upgraded), OpenShift Virtualization 4.22.16: setup steps 1 to 3.
+Tested: 2026-12-11, ROSA HCP 4.22.12, OpenShift Virtualization 4.22.18, one m5.metal node. Earlier: 2026-12-01 on ARO 4.22.24.
 
 ## Prerequisites
 
@@ -56,7 +56,8 @@ oc get nodes -l node_type=metal
 oc get nodes -o custom-columns='NAME:.metadata.name,TYPE:.metadata.labels.node\.kubernetes\.io/instance-type,KVM:.status.allocatable.devices\.kubevirt\.io/kvm'
 ```
 
-The metal node shows `1k` in the `KVM` column and every other node `0`. This
+The metal node shows `1k` in the `KVM` column and every other node `0` or
+`<none>` (GPU nodes show `<none>`). This
 can take a minute or two after the node joins. **Virtualization** then appears
 in the console's navigation.
 

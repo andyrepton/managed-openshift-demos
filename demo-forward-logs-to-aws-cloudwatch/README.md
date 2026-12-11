@@ -9,7 +9,7 @@ Customers can keep OpenShift logs with the rest of their AWS logging, without
 running Elasticsearch or Loki on the cluster. It is here to show ROSA using
 native AWS services with short-lived, role-based credentials.
 
-Tested: 2026-11-04, ROSA HCP 4.22.12, Logging 6.6.2.
+Tested: 2026-12-11, ROSA HCP 4.22.12, Logging 6.6.3, with the collector memory limit at 4Gi.
 
 ## Overview
 

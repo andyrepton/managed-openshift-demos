@@ -9,7 +9,7 @@ and checked from the command line. It is here to show that teams can run
 existing VM workloads and containers on one managed platform with one set of
 tools. It needs metal-capable workers and the operator from `openshift-virt`.
 
-Tested: 2026-11-05, ROSA HCP 4.22.12, OpenShift Virtualization 4.22.12: the command-line path. The console steps were not run.
+Tested: 2026-12-11, ROSA HCP 4.22.12, OpenShift Virtualization 4.22.18: the command-line path. The console steps were not run.
 
 ## Overview
 
@@ -67,7 +67,8 @@ oc get vmi fedora-demo -n vm-demo -o wide
 `AgentConnected` means the Fedora guest has booted and its guest agent is
 talking to OpenShift. The last command shows the VM running on the metal node.
 
-Take a snapshot of the running VM (a few minutes, while EBS copies the disk):
+Take a snapshot of the running VM (about a minute on 2026-12-11, while EBS
+copies the disk):
 
 ```bash
 oc apply -f snapshot.yaml

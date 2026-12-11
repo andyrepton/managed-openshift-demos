@@ -9,7 +9,7 @@ can only affect that team, and normal OpenShift RBAC controls who can reach it.
 It is here to show how one central team can hand out isolated, self-managed
 GitOps environments on demand. It needs `openshift-gitops` first.
 
-Tested: 2026-11-05, ROSA HCP 4.22.12, OpenShift GitOps 1.22.3 (Applications synced from GitHub `main`).
+Tested: 2026-12-11, ROSA HCP 4.22.12, OpenShift GitOps 1.22.6 (Applications synced from GitHub `main`; team Argo CD UI login not checked).
 
 ## Rationale
 
@@ -176,7 +176,7 @@ application1-argocd   39s
 
 oc get route -n application1-project application1-argocd-server
 NAME                         HOST/PORT                                                                                  PATH   SERVICES                     PORT    TERMINATION          WILDCARD
-application1-argocd-server   application1-argocd-server-application1-project.apps.<cluster-domain>          application1-argocd-server   https   reencrypt/Redirect   None
+application1-argocd-server   application1-argocd-server-application1-project.apps.<cluster-domain>   /      application1-argocd-server   https   reencrypt/Redirect   None
 ```
 
 To get the admin password for this ArgoCD Instance, you can use the following command:

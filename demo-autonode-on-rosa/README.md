@@ -8,7 +8,7 @@ or underused nodes when the work goes away. A stress-test workload makes this
 visible. It is here to show that ROSA can size its compute to what workloads
 actually request, scaling quickly and without paying for idle nodes.
 
-Tested: 2026-11-05, on an existing ROSA HCP 4.22.12 cluster in eu-west-2 (no special shard needed): AutoNode launched a Spot t3.xlarge for the pending pod in about five minutes. Scale-down was not observed (the budget window was active).
+Tested: 2026-12-11, ROSA HCP 4.22.12 in eu-west-2 (all-in-one test cluster): AutoNode launched a Spot t3.xlarge for the pending workload in about 5.5 minutes.
 
 By utilizing **Karpenter** logic, AutoNode moves away from static machine pools, allowing the cluster to provision nodes based on actual pod requirements. This improves scaling speed and cost efficiency by selecting the most appropriate AWS instance types dynamically.
 

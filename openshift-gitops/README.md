@@ -7,7 +7,7 @@ whole cluster. It lets cluster configuration and applications be declared in Git
 and reconciled automatically. It is here as a building block for GitOps-driven
 demos such as `demo-deploying-segregated-gitops`.
 
-Tested: 2026-11-05, ROSA HCP 4.22.12, OpenShift GitOps 1.22.3.
+Tested: 2026-12-11, ROSA HCP 4.22.12, OpenShift GitOps 1.22.6.
 
 ## Prerequisites
 

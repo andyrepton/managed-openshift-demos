@@ -28,9 +28,11 @@ oc new-app golang~https://github.com/andyrepton/hello.git
 
 * Our cluster is compiling the golang code directly into an image, and pushing it to our internal registry
 
-``
+```bash
+# The build object appears a few seconds after oc new-app; re-run if this
+# prints "no builds found".
 oc logs -f buildconfig/hello
-``
+```
 
 * Now we want to see our code in the wild, let's make it available
 
@@ -77,7 +79,7 @@ oc start-build demo --from-dir=. --follow
 
 ```
 oc get imagestream demo
-oc new-app --name demo ${image_name}
+oc new-app --name demo --image-stream=demo:latest
 
 oc expose deployment/demo --port 8080
 oc create route edge --service=demo

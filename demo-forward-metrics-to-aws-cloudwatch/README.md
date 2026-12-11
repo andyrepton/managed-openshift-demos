@@ -8,7 +8,7 @@ control-plane metrics next to their other AWS resources. It is here to show that
 metrics from a managed OpenShift cluster can flow into the cloud provider's own
 monitoring service.
 
-Tested: 2026-11-05, ROSA HCP 4.22.12, CloudWatch agent 1.300074.1b2005 (including Clean Up, then a clean replay).
+Tested: 2026-12-11, ROSA HCP 4.22.12, with API server TLS verification on (Clean Up not run).
 
 ## Overview
 

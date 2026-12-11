@@ -6,6 +6,17 @@ metadata:
 spec:
   serviceAccount:
     name: logcollector
+  # The default collector memory limit (2Gi) was too small on a busy node:
+  # on 2026-12-11 the collector on an m5.metal node running VMs and Loki was
+  # OOMKilled into CrashLoopBackOff. The other values are the defaults.
+  collector:
+    resources:
+      limits:
+        cpu: "6"
+        memory: 4Gi
+      requests:
+        cpu: 500m
+        memory: 64Mi
   outputs:
     - name: cw
       type: cloudwatch
