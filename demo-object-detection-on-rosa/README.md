@@ -8,7 +8,7 @@ CPU worker nodes with the model bundled in the image, so it needs no GPU and no
 extra platform setup. It is here as a quick, visual example of serving an AI
 model as a normal application on ROSA.
 
-Tested: 2026-11-04, ROSA HCP 4.22.12.
+Tested: 2026-12-11, ROSA HCP 4.22.12.
 
 ## Prerequisites
 

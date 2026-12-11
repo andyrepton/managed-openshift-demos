@@ -10,7 +10,7 @@ model you host. It is here to show OpenShift AI model serving and Dev Spaces
 combined into a self-hosted developer platform, building on `openshift-ai`,
 `demo-vllm-model-serving` and `openshift-devspaces`.
 
-Tested: 2026-11-04, ROSA HCP 4.22.12, Dev Spaces 3.31.2, Devstral on a g7e.2xlarge (workspace opened by a person in the browser).
+Tested: 2026-12-11, ROSA HCP 4.22.12, Dev Spaces 3.31.5, Devstral on a g7e.2xlarge (workspace opened by a person; OpenCode, Continue and Kilo Code checked).
 
 ## Prerequisites
 

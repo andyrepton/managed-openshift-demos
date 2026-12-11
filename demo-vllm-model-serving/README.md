@@ -10,7 +10,7 @@ workloads, such as coding assistants in OpenShift Dev Spaces, can then use. It
 is here to show OpenShift AI hosting open-weight models on GPU nodes in a
 managed cluster; other demos build on it. It needs the `openshift-ai` base demo.
 
-Tested: 2026-11-06, ROSA HCP 4.22.12, RHOAI 3.5.2, on a g7e.2xlarge GPU, with RedHatAI/Devstral-Small-2-24B-Instruct-2512 (FP8).
+Tested: 2026-12-11, ROSA HCP 4.22.12, RHOAI 3.5.5, on a g7e.2xlarge GPU, with RedHatAI/Devstral-Small-2-24B-Instruct-2512 (FP8).
 
 Devstral is Mistral's agentic coding model: 68% SWE-bench Verified, Apache 2.0, with native tool-calling support. The FP8 weights are about 25 GB, so a 24 GB A10G cannot load them; use a g7e.2xlarge (96 GB) or similar.
 

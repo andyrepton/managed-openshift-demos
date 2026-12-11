@@ -12,7 +12,7 @@ as the control point between AI coding tools and many models, building on the
 [Claude Code with open-source models](../demo-claude-via-open-source-models/)
 demo.
 
-Tested: 2026-12-10, ROSA HCP 4.22.12, RHOAI 3.5.5, vSR v0.4.0, on `openshift-ai-maas/`, with a LiteLLM-fronted stand-in frontier model (buffered frontier responses rejected as documented; a canonical Anthropic frontier model not yet tested).
+Tested: 2026-12-11, ROSA HCP 4.22.12, RHOAI 3.5.5, vSR v0.4.0, on `openshift-ai-maas/`, with a LiteLLM-fronted stand-in frontier model (buffered frontier responses rejected as documented; a canonical Anthropic frontier model not yet tested).
 
 > **Status: working with temporary workarounds.** Read
 > [Decisions and temporary workarounds](#decisions-and-temporary-workarounds)
