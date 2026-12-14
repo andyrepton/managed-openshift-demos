@@ -107,6 +107,34 @@ it:
   not before: Loki keeps writing until its nodes are deleted, so a bucket
   emptied before the destroy fills up again (seen on 2026-12-11).
 
+## OSD on Google Cloud teardown
+
+Plan and apply the destroy with `-target=module.osd` and every `-var` the
+build used (including `osd_role_prefix`, `osd_virt_machine_type` and
+`osd_availability_zones`). It took about 10 minutes on 2026-12-14.
+
+Before destroying, delete what keeps GCP disks or snapshots outside the
+cluster's own teardown: virtual machines and their snapshots, and the
+HyperConverged, which removes the golden image volumes and snapshots. Record
+the PV volume handles (`oc get pv`) and the project's disk and snapshot lists
+first, to check against afterwards.
+
+After the destroy, list the GCP project for anything named after the cluster,
+whatever its infrastructure ID (`<cluster>-<infra-id>-*`), not only the ID of
+the cluster just destroyed: instances, disks, snapshots, networks and their
+subnets, firewall rules, Cloud Routers, forwarding rules, target proxies,
+backend services, health checks, addresses, instance groups, private DNS
+zones, buckets, and service accounts with the display name
+`<cluster>-wif-*`. On 2026-12-14 a clean destroy left nothing, but the project
+still held a whole `poc-andyr2` cluster from a September install that never
+finished uninstalling (3 stopped masters, load balancers, DNS zone, network,
+registry bucket) and the service accounts of two earlier WIF configs.
+Deleting them is destructive: list them, then ask. Delete in dependency order:
+forwarding rules, target proxies, backend services, health checks, instance
+groups, instances (their boot disks auto-delete), addresses, DNS records and
+then the zone, routers, firewall rules, subnets, the network, buckets, and
+service accounts last.
+
 ## LokiStack (`rosa/modules/lokistack/`)
 
 - The S3 bucket must use `AES256` (SSE-S3), not `aws:kms`. KMS needs extra IAM
