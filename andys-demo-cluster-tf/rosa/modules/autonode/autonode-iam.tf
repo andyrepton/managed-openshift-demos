@@ -258,7 +258,7 @@ data "aws_security_group" "cluster_default" {
 }
 
 resource "aws_ec2_tag" "subnet_discovery" {
-  for_each    = toset(var.private_subnet_ids)
+  for_each    = { for i, id in var.private_subnet_ids : tostring(i) => id }
   resource_id = each.value
   key         = "karpenter.sh/discovery"
   value       = var.cluster_id
