@@ -95,6 +95,85 @@ grep -o -- '--password [^ ]*' ~/"$CLUSTER"-admin.txt | cut -d' ' -f2 \
 
 Access can take a few minutes to activate. Until then the login returns 401.
 
+### ROSA HCP with zero egress
+
+`zero_egress_rosa.tfvars` builds a private ROSA HCP cluster with no outbound
+internet path (Red Hat calls this egress zero). Red Hat images come from an ECR
+mirror in the cluster's region over VPC endpoints, so the cluster runs without
+any public egress allowlist:
+
+```bash
+terraform plan -var-file=zero_egress_rosa.tfvars -target=module.rosa \
+  -var rosa_cluster_name=<name> -out=tfplan
+terraform apply tfplan
+```
+
+What `rosa_zero_egress = true` changes (all in `rosa/`, and nothing for other
+presets):
+
+- No NAT gateway in the VPC (`vpc.tf`).
+- Interface endpoints for ECR (API and Docker), STS and SSM, and a gateway
+  endpoint for S3, which holds the ECR image layers (`zero-egress.tf`).
+- The account roles are created before the cluster, with
+  `AmazonEC2ContainerRegistryReadOnly` attached to the worker role, which is
+  the order Red Hat documents.
+- The cluster gets the `zero_egress` property.
+- An SSM bastion with a Squid proxy: the way in (below).
+
+It needs `create_vpc = true` and `private_cluster = true`; a check stops the
+plan otherwise. A public cluster does not work with zero egress: the nodes
+cannot reach the public API or ingress load balancer without NAT, and inside
+the VPC the OAuth server name does not resolve, so the console never starts
+and the cluster never reports Available (tested on 2026-12-14). The add-on
+pools (AI, LokiStack, BGP and the others) download images or models from the
+internet, so the preset leaves them off.
+
+#### Reaching the private cluster
+
+The bastion has no public IP and no inbound rules; you reach it with AWS SSM
+Session Manager (install the
+[Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html)).
+Forward its proxy port to your laptop, and keep this running in its own
+terminal:
+
+```bash
+aws ssm start-session --region <aws_region> \
+  --target "$(terraform output -raw zero_egress_bastion_id)" \
+  --document-name AWS-StartPortForwardingSession \
+  --parameters portNumber=3128,localPortNumber=3128
+```
+
+Then create the admin as usual (the `rosa` CLI talks to OpenShift Cluster
+Manager on the internet, so run it without the proxy), and log in through the
+proxy. `--proxy-url` stores the proxy in the kubeconfig for this cluster only,
+so later `oc` commands use it without any environment variable:
+
+```bash
+CLUSTER=<name>
+( umask 077; rosa create admin --cluster "$CLUSTER" > ~/"$CLUSTER"-admin.txt )
+export KUBECONFIG=~/.kube/"$CLUSTER"
+API=$(rosa describe cluster -c "$CLUSTER" -o json | jq -r '.api.url')
+grep -o -- '--password [^ ]*' ~/"$CLUSTER"-admin.txt | cut -d' ' -f2 \
+  | HTTPS_PROXY=http://localhost:3128 oc login "$API" -u cluster-admin
+oc config set-cluster "$(oc config view --minify -o jsonpath='{.clusters[0].name}')" \
+  --proxy-url=http://localhost:3128
+oc get nodes
+rm ~/"$CLUSTER"-admin.txt   # once the login works
+```
+
+Access can take a few minutes to activate; until then the login returns 401.
+
+For the console, point a browser at the same proxy, for example a separate
+Chrome profile started with `--proxy-server=http://localhost:3128`.
+
+Tested on 2026-12-14 (eu-west-2, three AZs, OpenShift 4.22.12): 69
+resources in 17 minutes. Nodes Ready and the cluster version Available; no
+NAT gateway and no default route in the private route tables; `quay.io` and
+`www.google.com` unreachable from a node and from the bastion; login, the
+OAuth server and the console reached through the SSM port-forward; the
+OpenShift GitOps operator installed from the Red Hat catalog in under a minute
+(images from the ECR mirror) and Argo CD became Available.
+
 ### GPU clusters: check capacity before you apply
 
 **Before setting `deploy_ai_machine_pool = true`, run the capacity scripts in

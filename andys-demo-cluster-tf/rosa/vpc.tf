@@ -10,7 +10,8 @@ module "vpc" {
   private_subnets = var.multi_az ? var.private_subnet_cidrs : [var.private_subnet_cidrs[0]]
   public_subnets  = var.multi_az ? var.public_subnet_cidrs : [var.public_subnet_cidrs[0]]
 
-  enable_nat_gateway   = true
+  # No NAT gateway for zero egress: the nodes have no outbound internet path.
+  enable_nat_gateway   = !var.zero_egress
   single_nat_gateway   = var.single_nat_gateway
   enable_dns_hostnames = true
   enable_dns_support   = true

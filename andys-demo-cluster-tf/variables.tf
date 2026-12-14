@@ -159,6 +159,12 @@ variable "aws_subnet_ids" {
   description = "Subnet IDs to use when create_vpc is false."
 }
 
+variable "rosa_zero_egress" {
+  type        = bool
+  default     = false
+  description = "Build the ROSA cluster with zero egress (no outbound internet path; Red Hat images from the regional ECR mirror over VPC endpoints). Needs create_vpc = true. See zero_egress_rosa.tfvars."
+}
+
 variable "private_cluster" {
   type        = bool
   default     = false

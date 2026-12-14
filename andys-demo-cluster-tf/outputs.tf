@@ -86,3 +86,8 @@ output "cloudwatch_metrics_iam_role_arn" {
 output "autonode_iam_role_arn" {
   value = var.create_rosa && var.deploy_autonode ? module.rosa[0].autonode_iam_role_arn : ""
 }
+
+output "zero_egress_bastion_id" {
+  value       = var.create_rosa ? module.rosa[0].zero_egress_bastion_id : null
+  description = "SSM bastion of a zero egress ROSA cluster (zero_egress_rosa.tfvars). See the README for the port-forward."
+}

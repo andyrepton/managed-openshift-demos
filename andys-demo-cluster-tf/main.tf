@@ -34,6 +34,7 @@ module "rosa" {
   deploy_ack_s3                 = var.deploy_ack_s3
   deploy_cloudwatch_metrics     = var.deploy_cloudwatch_metrics
   deploy_autonode               = var.deploy_autonode
+  zero_egress                   = var.rosa_zero_egress
 }
 
 module "aro" {
