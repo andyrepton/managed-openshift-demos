@@ -1,0 +1,14 @@
+# Deploys the Istio CNI plugin as a DaemonSet in istio-cni. The name must be
+# "default". Cluster-scoped.
+# If the cluster has RHEL/RHCOS 10 nodes, the docs require
+# spec.values.global.nativeNftables: true (check with: oc get nodes -o wide;
+# ROSA HCP 4.22.12 ran RHCOS 9.8 on 2026-12-11, so it was not needed).
+apiVersion: sailoperator.io/v1
+kind: IstioCNI
+metadata:
+  name: default
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  namespace: istio-cni

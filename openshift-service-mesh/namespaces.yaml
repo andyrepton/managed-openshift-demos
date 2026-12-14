@@ -1,0 +1,18 @@
+# istio-system holds the Istio control plane, istio-cni the Istio CNI plugin.
+# The istio-discovery label must match the discoverySelectors in istio.yaml:
+# the control plane only sees namespaces that carry it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: istio-system
+  labels:
+    istio-discovery: enabled
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: istio-cni
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"

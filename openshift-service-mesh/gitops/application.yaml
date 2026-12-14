@@ -1,3 +1,10 @@
+# Syncs this folder with OpenShift GitOps. Sync waves order the install:
+# 0 operator subscriptions, 1 namespaces, 2 IstioCNI, 3 Istio,
+# 4 metrics (Telemetry, ServiceMonitor, PodMonitor) and Kiali RBAC, 5 Kiali.
+# Custom resources whose CRDs come from the operators carry
+# SkipDryRunOnMissingResource=true so the first sync does not fail before the
+# operators have installed their CRDs. README.md is ignored by the directory
+# source (only YAML/JSON files are applied).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -17,6 +24,12 @@ spec:
   syncPolicy:
     syncOptions:
     - CreateNamespace=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
     automated:
       prune: true
       selfHeal: true
