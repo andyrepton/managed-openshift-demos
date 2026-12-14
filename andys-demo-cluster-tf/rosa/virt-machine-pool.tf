@@ -3,8 +3,10 @@ module "rosa-virt-machine-pool" {
   source  = "terraform-redhat/rosa-hcp/rhcs//modules/machine-pool"
   version = "1.7.5"
 
+  # ROSA HCP caps machine pool names at 15 characters. Keep <cluster>-virt
+  # when it fits, so existing pools are not replaced.
   cluster_id        = module.rosa-hcp.cluster_id
-  name              = "${local.cluster_name}-virt"
+  name              = length("${local.cluster_name}-virt") <= 15 ? "${local.cluster_name}-virt" : "virt"
   openshift_version = var.openshift_version
 
   labels = merge({ node_type = "metal" }, var.deploy_bgp ? { bgp_router = "true" } : {})

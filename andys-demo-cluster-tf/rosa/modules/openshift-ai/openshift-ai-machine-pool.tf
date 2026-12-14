@@ -2,8 +2,10 @@ module "rosa-ai-machine-pool-gpu-pool" {
   source  = "terraform-redhat/rosa-hcp/rhcs//modules/machine-pool"
   version = "1.6.3"
 
+  # ROSA HCP caps machine pool names at 15 characters. Keep <cluster>-gpu
+  # when it fits, so existing pools are not replaced.
   cluster_id        = var.cluster_id
-  name              = "${var.cluster_name}-gpu"
+  name              = length("${var.cluster_name}-gpu") <= 15 ? "${var.cluster_name}-gpu" : "gpu"
   openshift_version = var.openshift_version
 
   aws_node_pool = {
@@ -30,8 +32,10 @@ module "rosa-openshift-ai-machine-pool" {
   source  = "terraform-redhat/rosa-hcp/rhcs//modules/machine-pool"
   version = "1.6.3"
 
+  # ROSA HCP caps machine pool names at 15 characters. Keep <cluster>-ai
+  # when it fits, so existing pools are not replaced.
   cluster_id        = var.cluster_id
-  name              = "${var.cluster_name}-ai"
+  name              = length("${var.cluster_name}-ai") <= 15 ? "${var.cluster_name}-ai" : "ai"
   openshift_version = var.openshift_version
 
   aws_node_pool = {

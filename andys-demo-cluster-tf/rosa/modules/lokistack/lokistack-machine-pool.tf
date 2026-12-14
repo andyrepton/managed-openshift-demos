@@ -2,8 +2,10 @@ module "rosa-lokistack-machine-pool" {
   source  = "terraform-redhat/rosa-hcp/rhcs//modules/machine-pool"
   version = "1.6.3"
 
+  # ROSA HCP caps machine pool names at 15 characters. Keep <cluster>-loki
+  # when it fits, so existing pools are not replaced.
   cluster_id        = var.cluster_id
-  name              = "${var.cluster_name}-loki"
+  name              = length("${var.cluster_name}-loki") <= 15 ? "${var.cluster_name}-loki" : "loki"
   openshift_version = var.openshift_version
 
   aws_node_pool = {

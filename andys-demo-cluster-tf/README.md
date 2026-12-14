@@ -16,11 +16,54 @@ If you want to skip these questions, the variables in question are:
 ```
 # For ROSA/OSD
 $RHCS_TOKEN
-$TF_VAR_tags
 
 # For ARO
 TF_VAR_subscription_id
 ```
+
+`TF_VAR_tags` is optional (it defaults to `{}`). Set it only if your AWS
+account's tag policy requires tags on new resources.
+
+### Credentials for a ROSA-only build
+
+The root module configures every provider, even for products a preset does
+not build, so a ROSA-only plan still needs the following.
+
+- **`RHCS_TOKEN` must be an offline token.** Get it from
+  <https://console.redhat.com/openshift/token>. The access token from
+  `ocm token` or `rosa token` expires in about 15 minutes, before the cluster
+  create finishes. The token that `rosa login` stores is not an offline token
+  either, so `rosa whoami` working does not mean `RHCS_TOKEN` is set.
+- **`OSDGOOGLE_TOKEN`:** the OSD on Google Cloud provider needs a token even
+  when `create_osd = false`. The same offline token works.
+- **An Azure CLI login:** the `azurerm` and `azuread` providers fetch a token
+  when configured, even when `create_aro` and `create_aro_hcp` are false, so
+  `az login` must work and `TF_VAR_subscription_id` must be a subscription
+  that `az account list` shows. A placeholder ID is rejected. With no Azure
+  cluster in the preset, the provider registers no resource providers and
+  creates nothing in that subscription.
+- **AWS:** check `aws sts get-caller-identity` before planning. The preset's
+  `aws_region` is used for the cluster, so ad hoc `aws` and `rosa` commands
+  need `--region` if your CLI default differs.
+
+Load the tokens without putting them in your shell history:
+
+```bash
+read -rs RHCS_TOKEN && export RHCS_TOKEN   # paste the offline token, then Enter
+export OSDGOOGLE_TOKEN="$RHCS_TOKEN"
+az login
+export TF_VAR_subscription_id=$(az account show --query id -o tsv)
+aws sts get-caller-identity
+```
+
+### Cluster name length
+
+ROSA HCP caps machine pool names at 15 characters. Pools are named
+`<cluster>-gpu`, `<cluster>-ai`, `<cluster>-loki`, `<cluster>-arm` and
+`<cluster>-virt` when that fits, and just `gpu`, `ai`, `loki`, `arm` or
+`virt` when it does not. Override a preset's name with
+`-var rosa_cluster_name=<name>` rather than editing the preset, since the
+presets carry the maintainer's cluster names.
 
 ### Optional variables
 
@@ -34,6 +77,23 @@ $TF_VAR_deploy_graviton_machine_pool (only for ROSA)
 $TF_VAR_deploy_ai_machine_pool
 $TF_VAR_deploy_virt_machine_pool (only for ROSA)
 ```
+
+### Logging in to a new ROSA cluster
+
+Terraform creates no identity provider. Create an htpasswd admin, keeping its
+generated password out of your terminal and process list, and use a
+per-cluster kubeconfig so your other contexts are untouched:
+
+```bash
+CLUSTER=<name>
+( umask 077; rosa create admin --cluster "$CLUSTER" > ~/"$CLUSTER"-admin.txt )
+export KUBECONFIG=~/.kube/"$CLUSTER"
+API=$(rosa describe cluster -c "$CLUSTER" -o json | jq -r '.api.url')
+grep -o -- '--password [^ ]*' ~/"$CLUSTER"-admin.txt | cut -d' ' -f2 \
+  | oc login "$API" -u cluster-admin
+```
+
+Access can take a few minutes to activate. Until then the login returns 401.
 
 ### GPU clusters: check capacity before you apply
 
@@ -69,7 +129,10 @@ terraform state show 'module.rosa[0].module.vpc[0].aws_subnet.private[1]' | grep
 ```
 
 Note that `deploy_ai_machine_pool` creates **two** pools, not one: the GPU
-pool and a separate `m5.4xlarge` RHOAI worker pool. Budget for both.
+pool and a separate `m5.4xlarge` RHOAI worker pool. Budget for both. It also
+creates an S3 bucket and an IAM user with a long-lived access key for RHOAI.
+The secret key is stored in the Terraform state in plain text, so treat the
+state file as a secret.
 
 See [`scripts/README.md`](scripts/README.md) for the full usage.
 
