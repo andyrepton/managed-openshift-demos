@@ -1,7 +1,7 @@
 # OpenShift Service Mesh 3 and Kiali
 
 This folder installs Red Hat OpenShift Service Mesh 3 on a managed OpenShift
-cluster such as ROSA: the Service Mesh 3 Operator, an Istio control plane
+cluster such as ROSA or OSD: the Service Mesh 3 Operator, an Istio control plane
 (`Istio` in `istio-system`), the Istio CNI plugin (`IstioCNI` in `istio-cni`),
 and Kiali wired to OpenShift user workload monitoring. Service Mesh gives
 applications mutual TLS, traffic control and observability without changing
@@ -14,6 +14,9 @@ so those demos only contain the stage steps.
 Tested: 2026-12-11, ROSA HCP 4.22.12 (RHCOS 9.8), Service Mesh 3.5.1 (Istio
 1.31.4), Kiali 2.33.2, on a cluster also running OpenShift's built-in Gateway
 API controller for OpenShift AI Models-as-a-Service, which kept working.
+2026-12-14, OSD on GCP 4.22.13, Service Mesh 3.5.1 (Istio 1.31.4), Kiali
+2.33.2: every step and check run, and the Kiali UI and the Service Mesh views
+in the OpenShift console checked by a person in a browser.
 
 Written against the Service Mesh 3.5 docs (Operator 3.5.1, Istio 1.31.4,
 Kiali 2.33.2), which support OpenShift 4.20 and later.
@@ -33,10 +36,13 @@ demo of its own.
 
 ## Prerequisites
 
-* A ROSA cluster (written for ROSA HCP 4.22), x86_64 worker nodes. The Service
-  Mesh docs for ROSA list x86_64 as the only supported architecture, so do not
-  run the mesh on Graviton machine pools.
+* A ROSA or OSD cluster (tested on ROSA HCP 4.22.12 and OSD on GCP 4.22.13),
+  x86_64 worker nodes. The Service Mesh docs for ROSA list x86_64 as the only
+  supported architecture, so do not run the mesh on Graviton machine pools.
 * `oc` and `jq`, logged in with cluster-admin access.
+* On a freshly installed cluster, wait until `oc get mcp` shows `UPDATED`
+  `True` for every pool. On the fresh OSD test cluster a `master`
+  MachineConfigPool rollout kept one CNI pod `Pending` for about 6 minutes.
 * No Service Mesh 2 on the cluster. Service Mesh 2 and 3 must not run in the
   same cluster. This must print nothing:
 
@@ -125,16 +131,18 @@ If the worker nodes run RHEL CoreOS 10 (check the `OS-IMAGE` column of
 `spec.values.global.nativeNftables: true` in both `istio-cni.yaml` and
 `istio.yaml`. Add it before applying.
 
-Wait for the plugin to be healthy and running on every worker node:
+Wait for the plugin to be healthy and running on every node:
 
 ```bash
 until [ "$(oc get istiocni default -o jsonpath='{.status.state}')" = "Healthy" ]; do sleep 10; done
 oc get ds -n istio-cni
 ```
 
-The DaemonSet's `READY` count must equal the number of worker nodes. The CNI
+The DaemonSet's `READY` count must equal the number of nodes in `oc get nodes`.
+On ROSA HCP only the worker nodes are visible; on OSD, classic ROSA and ARO the
+control plane and infra nodes are listed too and run a CNI pod as well. The CNI
 pods run with node-level privileges that the operator sets up. This is the
-first thing to check on ROSA HCP if it does not become `Healthy`
+first thing to check if it does not become `Healthy`
 (`oc get events -n istio-cni`, `oc describe ds -n istio-cni`).
 
 ### 4. Deploy the Istio control plane
@@ -183,7 +191,7 @@ oc whoami -t | sed 's/^/Authorization: Bearer /' | \
 ```
 
 It prints at least one line ending in `1` (the scrape can take a few minutes
-to appear).
+to appear, and the first result can end in `0`; run the query again).
 
 ### 6. Deploy Kiali
 
@@ -202,8 +210,9 @@ curl -sk -o /dev/null -w '%{http_code}\n' "https://$KIALI/"
 echo "https://$KIALI"
 ```
 
-`curl` prints `200` or a `30x` redirect to the OpenShift login. Open the URL
-and log in with your OpenShift user.
+`curl` prints `200` or a `30x` redirect to the OpenShift login. Right after
+the rollout it can print `503` for a few seconds while the router picks up the
+new Route; repeat the `curl`. Open the URL and log in with your OpenShift user.
 
 Optional: the OpenShift Service Mesh Console plugin shows Kiali views inside
 the OpenShift web console:
@@ -250,9 +259,13 @@ oc apply -f gitops/application.yaml
 ## Clean Up
 
 Remove any applications from the mesh first (see the demos' Clean Up
-sections). Then delete in reverse order:
+sections). Then delete in reverse order. The first command removes the
+optional console plugin from step 6; it has to go while the Kiali operator is
+still installed, because the operator's finalizer removes the plugin from the
+console:
 
 ```bash
+oc delete ossmconsole ossmconsole -n openshift-operators --ignore-not-found
 oc delete -f kiali.yaml
 oc delete -f kiali-rbac.yaml
 oc delete -f istio-proxies-podmonitor.yaml -f istiod-servicemonitor.yaml -f telemetry.yaml
@@ -265,10 +278,19 @@ oc get csv -n openshift-operators | grep -E 'servicemeshoperator3|kiali-operator
 ```
 
 Delete the CSVs that the last command lists with
-`oc delete csv <name> -n openshift-operators`. Do not run any of this if the
-prerequisite checks found a Service Mesh 3 install owned by something else
-(for example the OpenShift Gateway API controller): it would delete the
-shared operator.
+`oc delete csv <name> -n openshift-operators`.
+
+istiod creates the GatewayClasses `istio` and `istio-remote`, and OLM leaves
+the operators' CRDs behind. Remove them as well:
+
+```bash
+oc delete gatewayclass istio istio-remote --ignore-not-found
+oc get crd -o name | grep -E '\.(sailoperator|istio|kiali)\.io$' | xargs oc delete
+```
+
+Do not run any of this if the prerequisite checks found a Service Mesh 3
+install owned by something else (for example the OpenShift Gateway API
+controller): it would delete the shared operator and the Istio CRDs it uses.
 
 ## References
 

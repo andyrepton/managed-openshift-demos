@@ -11,7 +11,11 @@ enrolling namespaces centrally or letting app teams opt in per workload. It is
 here to show the Service Mesh 3 way of onboarding an app on ROSA, and builds
 on the [openshift-service-mesh](../openshift-service-mesh) setup.
 
-Tested: 2026-12-11, ROSA HCP 4.22.12, Service Mesh 3.5.1 (Istio 1.31.4): every step and check run (the Kiali Security view was not looked at in a browser).
+Tested: 2026-12-11, ROSA HCP 4.22.12, Service Mesh 3.5.1 (Istio 1.31.4): every
+step and check run (the Kiali Security view was not looked at in a browser).
+2026-12-14, OSD on GCP 4.22.13, Service Mesh 3.5.1 (Istio 1.31.4), Kiali
+2.33.2: every step and check run, and the Kiali UI and the OpenShift console
+checked by a person in a browser.
 
 ## Overview
 
@@ -31,7 +35,7 @@ Tested: 2026-12-11, ROSA HCP 4.22.12, Service Mesh 3.5.1 (Istio 1.31.4): every s
 
 ## Prerequisites
 
-* A ROSA cluster (written for ROSA HCP 4.22) with
+* A ROSA or OSD cluster (tested on ROSA HCP 4.22.12 and OSD on GCP 4.22.13) with
   [openshift-service-mesh](../openshift-service-mesh) set up, including Kiali.
 * `oc`, `curl` and `jq`, logged in with cluster-admin access (the namespace
   labels in step 2 need it).
