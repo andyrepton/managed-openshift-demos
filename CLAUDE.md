@@ -134,6 +134,25 @@ If something genuinely cannot be tested before it is pushed (for example a
 Dev Spaces factory URL reads its devfile from GitHub), push to a feature branch,
 test from there, and say which rule is being bent and why.
 
+### Full testing runs
+
+When testing many demos on one cluster, follow the "Full testing run" section
+of `TESTING.md` (`andys-demo-cluster-tf/test_all_rosa.tfvars`). Speed is the
+goal there, and only there; normal demo work goes at the usual pace.
+
+- **Ask everything up front, in one round, before the build:** the `rosa
+  whoami` account, keys, steps that need the user in a browser, and any local
+  files that would be overwritten. Do not discover these one at a time once
+  the cluster is running.
+- **Draft missing DEMO.md files with background agents during the build.**
+- **Fan out straight after login.** Start every row of the parallel table at
+  once, model downloads first, with one background agent per dependency group.
+  Never wait for one batch to finish before starting the next: on 2026-12-11
+  that cost hours of the most expensive cluster shape.
+- **Use the GPU capacity script for GPU types only.** Ask before doing
+  anything the plan does not list: an unasked metal capacity test cost 20
+  minutes on 2026-12-11.
+
 ### Ask before anything destructive
 
 Ask the user, every time, before any command that can delete, overwrite or
