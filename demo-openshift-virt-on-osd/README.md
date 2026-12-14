@@ -87,9 +87,22 @@ replacement (`Attribute 'instance_type' is not allowed`). Add
 apply then fails with `A machine pool with name 'virt' is being deleted`, wait
 a minute and run the plan and apply again without `-replace`.
 
-The pool is not tainted: OpenShift Virtualization does not add tolerations to
-VM pods, so a taint would keep the VMs off the only node that can run them.
-VMs need `/dev/kvm`, which only the metal node has, so they land there anyway.
+Stop the VMs before replacing the pool (`oc patch vm <name> -n <namespace>
+--type merge -p '{"spec":{"runStrategy":"Halted"}}'`). Until the new node
+joins, OpenShift Virtualization's own components have no node to run on
+(step 4 pins them to the metal node), so creating or starting a VM fails with
+`no endpoints available for service "kubemacpool-service"`. Set
+`runStrategy: Always` again once the new node is Ready.
+
+The pool has a soft taint, `metal=true:PreferNoSchedule`. A hard
+`NoSchedule` taint would keep the VMs off the only node that can run them,
+because OpenShift Virtualization does not add tolerations to VM pods. With no
+taint at all, the scheduler favours the mostly empty metal node for ordinary
+pods too, and those whose volumes are on `standard-csi` then fail to start
+(`FailedAttachVolume`), because C3 metal only attaches Hyperdisk; a Dev Spaces
+workspace did exactly that on 2026-12-14. The soft taint keeps ordinary pods on
+the other workers whenever they fit, and VMs, which need `/dev/kvm`, still
+land on the metal node.
 
 ### 2. Install OpenShift Virtualization
 
