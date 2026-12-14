@@ -131,6 +131,9 @@ oc delete secret logging-loki-aws -n openshift-logging
 oc delete pvc -n openshift-logging -l app.kubernetes.io/instance=logging-loki
 ```
 
-The logs already written stay in the S3 bucket until Terraform removes it.
+The logs already written stay in the S3 bucket. Terraform cannot delete a
+bucket that still holds objects, so the cluster destroy stops with
+`BucketNotEmpty`; see the ROSA HCP teardown notes in
+`../andys-demo-cluster-tf/CLAUDE.md` for emptying it once the cluster is gone.
 Leave the `openshift-logging` namespace in place: ROSA created it, and other
 logging demos use it.

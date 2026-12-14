@@ -103,6 +103,9 @@ it:
   will not delete a bucket that still holds Loki's logs. Emptying it deletes
   data, so ask first; delete every object version and delete marker
   (`aws s3api list-object-versions`, then `aws s3api delete-objects`).
+  Empty it once the cluster is gone (when the destroy stops on this error),
+  not before: Loki keeps writing until its nodes are deleted, so a bucket
+  emptied before the destroy fills up again (seen on 2026-12-11).
 
 ## LokiStack (`rosa/modules/lokistack/`)
 
