@@ -415,6 +415,18 @@ variable "osd_deploy_virt_machine_pool" {
   description = "Add a bare-metal machine pool to the OSD cluster for OpenShift Virtualization."
 }
 
+variable "osd_virt_machine_type" {
+  type        = string
+  default     = "c3-standard-192-metal"
+  description = "GCP bare-metal machine type for the OSD virtualization pool (osd_deploy_virt_machine_pool). GCP offers C3 metal only in some zones; see demo-openshift-virt-on-osd."
+}
+
+variable "osd_availability_zones" {
+  type        = list(string)
+  default     = null
+  description = "Zone for a single-AZ OSD cluster, for example [\"europe-west4-c\"]. Null lets OCM choose. Set it when the cluster needs a machine type that only some zones offer, such as C3 metal."
+}
+
 variable "osd_compute_machine_type" {
   type        = string
   default     = "custom-4-16384"

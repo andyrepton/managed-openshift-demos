@@ -78,4 +78,6 @@ module "osd" {
   compute_machine_type     = var.osd_compute_machine_type
   deploy_virt_machine_pool = var.osd_deploy_virt_machine_pool
   role_prefix              = var.osd_role_prefix
+  virt_machine_type        = var.osd_virt_machine_type
+  availability_zones       = var.osd_availability_zones
 }

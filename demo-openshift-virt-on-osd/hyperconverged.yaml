@@ -4,35 +4,18 @@ metadata:
   name: kubevirt-hyperconverged
   namespace: openshift-cnv
 spec:
-  featureGates:
-    enableCommonBootImageImport: false
+  # Import the golden boot images (Fedora, RHEL, ...) that the console
+  # templates and demo-deploying-a-vm-with-openshift-virt clone VM disks from.
+  # They land on the hyperdisk-balanced class (storageclass.yaml).
+  enableCommonBootImageImport: true
+  # Run the virtualization components on the bare-metal pool, whatever metal
+  # machine type it uses (andys-demo-cluster-tf labels it node_type=metal).
+  # VMs need /dev/kvm, which only the metal node has, so they land there too.
   infra:
     nodePlacement:
-      tolerations:
-        - effect: NoSchedule
-          key: metal
-          operator: Exists
-      affinity:
-        nodeAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            nodeSelectorTerms:
-              - matchExpressions:
-                - key: beta.kubernetes.io/instance-type
-                  operator: In
-                  values:
-                  - "c3-standard-192-metal"
+      nodeSelector:
+        node_type: metal
   workloads:
     nodePlacement:
-      affinity:
-        nodeAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            nodeSelectorTerms:
-              - matchExpressions:
-                  - key: beta.kubernetes.io/instance-type
-                    operator: In
-                    values:
-                    - c3-standard-192-metal
-      tolerations:
-        - effect: NoSchedule
-          key: metal
-          operator: Exists
+      nodeSelector:
+        node_type: metal
