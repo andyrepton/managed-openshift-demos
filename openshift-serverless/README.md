@@ -10,7 +10,8 @@ demo on its own.
 
 Tested: 2026-12-11, ROSA HCP 4.22.12, Serverless operator 1.37.4 (the CSV
 reached the channel head after this subscription replaced an older pinned
-one; a clean install from these files was not run separately).
+one). 2026-12-14, OSD on GCP 4.22.13, clean install from this folder,
+Serverless operator 1.37.4 (CSV Succeeded in about 84 seconds).
 
 ## Prerequisites
 
