@@ -2,14 +2,16 @@
 
 This demo shows a platform team using the central Argo CD instance from Red Hat
 OpenShift GitOps to set up application teams on a Red Hat OpenShift Service on
-AWS (ROSA) cluster. Argo CD Applications create a project and admin access for
-each team, then deploy a separate Argo CD instance inside that team's namespace.
-Each team gets its own GitOps instance, so a mistake in one team's repository
-can only affect that team, and normal OpenShift RBAC controls who can reach it.
-It is here to show how one central team can hand out isolated, self-managed
-GitOps environments on demand. It needs `openshift-gitops` first.
+AWS (ROSA) or OpenShift Dedicated (OSD) cluster. Argo CD Applications create a
+project and admin access for each team, then deploy a separate Argo CD instance
+inside that team's namespace. Each team gets its own GitOps instance, so a
+mistake in one team's repository can only affect that team, and normal OpenShift
+RBAC controls who can reach it. It is here to show how one central team can hand
+out isolated, self-managed GitOps environments on demand. It needs
+`openshift-gitops` first.
 
-Tested: 2026-11-05, ROSA HCP 4.22.12, OpenShift GitOps 1.22.3 (Applications synced from GitHub `main`).
+Tested: 2026-11-05, ROSA HCP 4.22.12, OpenShift GitOps 1.22.3 (Applications synced from GitHub `main`);
+2026-12-14, OSD on GCP 4.22.13, OpenShift GitOps 1.22.6 (Applications synced from GitHub `main`).
 
 ## Rationale
 
@@ -31,7 +33,7 @@ Pros:
 - Failure protection: Each ArgoCD's blast radius is limited to its own namespace only
 - Simplified security: Users can use OpenShift's RBAC controls to restrict access to a namespace only
 
-This demo will focus on a pattern of a Platform Engineering team, using their own ArgoCD instance (the "Cluster" one), to deploy projects and ArgoCD's into a ROSA cluster.
+This demo will focus on a pattern of a Platform Engineering team, using their own ArgoCD instance (the "Cluster" one), to deploy projects and ArgoCD's into a ROSA or OSD cluster.
 
 ## Important terms
 
@@ -163,6 +165,7 @@ Wait for the team's Argo CD to come up (a minute or two), then check you can
 reach it:
 
 ```bash
+until oc get argocd/application1-argocd -n application1-project >/dev/null 2>&1; do sleep 5; done
 oc wait argocd/application1-argocd -n application1-project \
   --for=jsonpath='{.status.phase}'=Available --timeout=5m
 
@@ -176,7 +179,7 @@ application1-argocd   39s
 
 oc get route -n application1-project application1-argocd-server
 NAME                         HOST/PORT                                                                                  PATH   SERVICES                     PORT    TERMINATION          WILDCARD
-application1-argocd-server   application1-argocd-server-application1-project.apps.<cluster-domain>          application1-argocd-server   https   reencrypt/Redirect   None
+application1-argocd-server   application1-argocd-server-application1-project.apps.<cluster-domain>   /      application1-argocd-server   https   reencrypt/Redirect   None
 ```
 
 To get the admin password for this ArgoCD Instance, you can use the following command:
