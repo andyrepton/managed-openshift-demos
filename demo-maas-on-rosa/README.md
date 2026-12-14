@@ -4,7 +4,8 @@ This demo shows Model as a Service (MaaS) on Red Hat OpenShift Service on AWS
 (ROSA) from a consumer's point of view. Two Jupyter notebooks create a
 time-limited API key for a subscription tier, list the models it can use, and
 send chat completion requests to an OpenAI-compatible endpoint, one against a
-GPT OSS 20B model and one against a simulator. Teams can use self-hosted models
+chat model in your subscription (for example Qwen 3.8 from
+`../demo-claude-via-open-source-models/`) and one against a simulator. Teams can use self-hosted models
 through a familiar API with per-key access control. It is here to show ROSA
 running shared, governed model endpoints for internal users. It assumes MaaS is
 already deployed.
@@ -14,7 +15,7 @@ Tested: 2026-12-10, ROSA HCP 4.22.12, RHOAI 3.5.5, on `openshift-ai-maas/`, in a
 ## Overview
 
 * **MaaS API** -- An OpenAI-compatible model-serving endpoint running on ROSA, providing API key management and chat completions.
-* **Two notebooks** -- `oss-gpt-demo.ipynb` (GPT OSS 20B model, `gpt-oss-20b-premium` subscription) and `simulator-demo.ipynb` (simulator model, `simulator-premium` subscription).
+* **Two notebooks** -- `oss-gpt-demo.ipynb` (any chat model in your subscription, chosen with `MAAS_SUBSCRIPTION` and `MAAS_MODEL`; without them it falls back to its original defaults, the GPT OSS 20B model and the `gpt-oss-20b-premium` subscription) and `simulator-demo.ipynb` (simulator model, `simulator-premium` subscription).
 * **Three-step workflow** -- (1) Generate an API key, (2) List available models and extract the serving URL, (3) Submit chat completion requests.
 
 ## Prerequisites

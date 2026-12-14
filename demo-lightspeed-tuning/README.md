@@ -9,7 +9,7 @@ external MCP servers with three authentication modes and RBAC for users, with
 the model served by Red Hat OpenShift AI. It is here to show Lightspeed
 answering from live cluster data when backed by a self-hosted model.
 
-Tested: 2026-12-10, ROSA HCP 4.22.12, Lightspeed operator 2.0.2, Granite 4.1 30B through MaaS from `openshift-ai-maas/` (external MCP servers not tested).
+Tested: 2026-12-11, ROSA HCP 4.22.12, Lightspeed operator 2.0.2, Granite 4.1 30B through MaaS from `openshift-ai-maas/` (external MCP servers not tested).
 
 ## Why Tool Calls Fail
 
@@ -202,8 +202,8 @@ When you add external MCP servers, the total number of available tools can grow 
 
 ```yaml
 featureGates:
-  - name: MCPServer
-  - name: ToolFiltering
+  - MCPServer
+  - ToolFiltering
 ```
 
 Without tool filtering, all tools are sent to the model on every query, which can exhaust the context window and degrade tool selection quality.
