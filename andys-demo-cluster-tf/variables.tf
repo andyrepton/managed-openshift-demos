@@ -398,6 +398,17 @@ variable "osd_compute_nodes" {
   description = "Number of compute nodes for the OSD cluster. Minimum 4."
 }
 
+variable "osd_role_prefix" {
+  type        = string
+  default     = null
+  description = "Prefix for the OSD cluster's GCP custom roles. Defaults to the cluster name without dashes (poc-andyr2 gives pocandyr2). Set it to rebuild a cluster with the same name within about 37 days of destroying it, since GCP reserves deleted role IDs."
+
+  validation {
+    condition     = var.osd_role_prefix == null || can(regex("^[a-zA-Z0-9]{1,16}$", var.osd_role_prefix))
+    error_message = "osd_role_prefix must be 1 to 16 letters or digits."
+  }
+}
+
 variable "osd_deploy_virt_machine_pool" {
   type        = bool
   default     = false

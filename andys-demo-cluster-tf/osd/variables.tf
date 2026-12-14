@@ -33,6 +33,12 @@ variable "compute_machine_type" {
   description = "GCP machine type for compute nodes."
 }
 
+variable "role_prefix" {
+  type        = string
+  default     = null
+  description = "Prefix for the GCP custom roles of the WIF config. Null uses the cluster name without dashes (up to 16 characters)."
+}
+
 variable "deploy_virt_machine_pool" {
   type        = bool
   default     = false

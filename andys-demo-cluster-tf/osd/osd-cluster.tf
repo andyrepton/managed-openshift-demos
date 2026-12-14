@@ -1,3 +1,13 @@
+# The GCP custom roles are named <prefix>_<role>. The default prefix is the
+# cluster name without dashes (poc-andyr2 gives pocandyr2), so each cluster
+# name gets its own roles. GCP keeps a deleted custom role's ID reserved for
+# about 37 days, so rebuilding a cluster with the same name sooner needs
+# role_prefix set. The longest role suffix is 45 characters and GCP allows
+# 64, hence the 16-character cap.
+locals {
+  role_prefix = coalesce(var.role_prefix, substr(replace(replace(var.cluster_name, "-", ""), "_", ""), 0, 16))
+}
+
 data "google_project" "project" {
   project_id = var.gcp_project_id
 }
@@ -9,7 +19,7 @@ resource "osdgoogle_wif_config" "wif" {
   gcp = {
     project_id     = var.gcp_project_id
     project_number = tostring(data.google_project.project.number)
-    role_prefix    = substr(replace(replace(var.cluster_name, "-", ""), "_", ""), 0, 8)
+    role_prefix    = local.role_prefix
   }
 }
 
