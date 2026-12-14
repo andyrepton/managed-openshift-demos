@@ -12,6 +12,7 @@ In a managed environment, the cloud provider and Red Hat handle the cluster's li
 
 * **[AutoNode on ROSA](./demo-autonode-on-rosa):** Karpenter-based dynamic node provisioning for ROSA HCP.
 * **[Graviton on ROSA](./demo-graviton-on-rosa):** Multi-architecture builds and ARM64/Graviton node deployment.
+* **[Compliance Scanning](./demo-openshift-compliance):** Scan worker nodes against CIS or PCI-DSS 4.0 with the Compliance Operator and read the results per check and per node.
 * **[Multi-Region ROSA](./demo-multi-region-rosa):** Multi-region failover with Route53 and Global Accelerator.
 * **[Stretched Layer 2 onto ROSA](./demo-stretched-layer2-onto-rosa):** Bridge factory-floor L2 protocols to VMs on ROSA via VXLAN/VPN.
 * **[BGP Direct Routing on ROSA HCP](./demo-bgp-on-rosa):** Advertise pod and VM networks directly to the physical fabric with BGP.
