@@ -1,0 +1,16 @@
+# GCP bare-metal machines (C3 metal) only attach Hyperdisk volumes, so the
+# cluster's default pd-standard class (standard-csi) cannot hold VM disks.
+# This class is the default for virtual machines only; other workloads keep
+# using standard-csi.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: hyperdisk-balanced
+  annotations:
+    storageclass.kubevirt.io/is-default-virt-class: "true"
+provisioner: pd.csi.storage.gke.io
+parameters:
+  type: hyperdisk-balanced
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true
+reclaimPolicy: Delete

@@ -17,6 +17,9 @@ Tested: 2026-11-05, ROSA HCP 4.22.12, OpenShift Virtualization 4.22.12, one m5.m
   [andys-demo-cluster-tf](../andys-demo-cluster-tf) with
   `deploy_virt_machine_pool = true` (one `m5.metal` node, labelled
   `node_type=metal`). A metal node takes 15 minutes or more to join.
+* On OSD on Google Cloud: a bare-metal pool and a Hyperdisk storage class; see
+  [demo-openshift-virt-on-osd](../demo-openshift-virt-on-osd), which also
+  replaces the default HyperConverged below.
 * On ARO (standard architecture, 4.18 or later): no metal pool. Azure offers
   nested virtualization, but Microsoft supports OpenShift Virtualization only
   on Dsv5, Esv5 or Dsv6 workers with 8 or more cores

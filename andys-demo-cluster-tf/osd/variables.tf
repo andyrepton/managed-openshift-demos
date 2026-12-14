@@ -39,6 +39,12 @@ variable "role_prefix" {
   description = "Prefix for the GCP custom roles of the WIF config. Null uses the cluster name without dashes (up to 16 characters)."
 }
 
+variable "availability_zones" {
+  type        = list(string)
+  default     = null
+  description = "Zone for a single-AZ cluster. Null lets OCM choose."
+}
+
 variable "deploy_virt_machine_pool" {
   type        = bool
   default     = false

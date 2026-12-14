@@ -1,9 +1,11 @@
+# CDI keeps one StorageProfile per StorageClass, with the same name. Hyperdisk
+# Balanced volumes are at least 4 GiB.
 apiVersion: cdi.kubevirt.io/v1beta1
 kind: StorageProfile
 metadata:
   annotations:
     cdi.kubevirt.io/minimumSupportedPvcSize: 4Gi
-  name: hyperdisk
+  name: hyperdisk-balanced
 spec:
   claimPropertySets:
     - accessModes:

@@ -51,6 +51,7 @@ resource "osdgoogle_cluster" "cluster" {
   version              = var.openshift_version
   compute_nodes        = var.compute_nodes
   compute_machine_type = var.compute_machine_type
+  availability_zones   = var.availability_zones
   ccs_enabled          = true
   wif_config_id        = osdgoogle_wif_config.wif.id
   wait_timeout         = 120
