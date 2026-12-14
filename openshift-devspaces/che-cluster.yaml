@@ -17,6 +17,8 @@ spec:
     startTimeoutSeconds: 300
     secondsOfRunBeforeIdling: -1
     maxNumberOfWorkspacesPerUser: -1
+    # Let a user run several workspaces at once (the default is one).
+    maxNumberOfRunningWorkspacesPerUser: -1
     containerBuildConfiguration:
       openShiftSecurityContextConstraint: container-build
     defaultNamespace:
@@ -24,7 +26,10 @@ spec:
       template: <username>-devspaces
     secondsOfInactivityBeforeIdling: 1800
     storage:
-      pvcStrategy: per-user
+      # One volume per workspace: with per-user, every workspace shares one
+      # ReadWriteOnce volume, so two running workspaces on different nodes
+      # could not both mount it.
+      pvcStrategy: per-workspace
   gitServices: {}
   networking:
     auth:

@@ -8,7 +8,10 @@ straight into a new build and deployment. It is here to show developers going
 from code to a running application on OpenShift without handling containers or
 Kubernetes manifests. It needs `openshift-devspaces`.
 
-Tested: 2026-11-04, ROSA HCP 4.22.12, Dev Spaces 3.31.2 (workspace opened by a person in the browser).
+Tested: 2026-11-04, ROSA HCP 4.22.12, Dev Spaces 3.31.2 (workspace opened by a
+person in the browser). 2026-12-14, OSD on GCP 4.22.13, Dev Spaces 3.31.5
+(workspace opened by a person in the browser, alongside the `demo-custom-udi`
+one).
 
 ## Overview
 
@@ -95,12 +98,10 @@ Refresh the browser to see updates.
 
 ## Clean Up
 
+Deleting the project removes everything both apps created in it (`hello`
+from step 2 and `demo` from step 6):
+
 ```bash
-oc delete buildconfig demo hello
-oc delete deployment demo hello
-oc delete imagestream demo hello
-oc delete service demo hello
-oc delete route demo hello
 oc delete project s2i-demo
 ```
 
