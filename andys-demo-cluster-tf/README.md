@@ -203,6 +203,23 @@ terraform apply -var-file=<your>.tfvars -target='module.osd[0]'
 
 Subsequent applies (after the WIF config exists in state) can run without `-target`.
 
+### OSD on GCP: rebuilding soon after a destroy
+
+The WIF config's GCP custom roles are named with a prefix, by default the
+first 8 characters of the cluster name without dashes (`poc-andyr2` gives
+`pocandyr_*`). GCP keeps a deleted custom role's ID reserved for about 37
+days, so rebuilding with the same prefix sooner fails with `You can't create
+a role_id ... which has been marked for deletion`. Set a prefix that has not
+been used in the last 37 days, and pass the same value to every later plan of
+that cluster, since changing it replaces the WIF config:
+
+```bash
+terraform apply -var-file=<your>.tfvars -var osd_role_prefix=pocosd1 \
+  -target='module.osd[0].osdgoogle_wif_config.wif'
+```
+
+`osd_role_prefix` takes 1 to 8 letters or digits.
+
 The `openshift_version` field on the WIF config is important: it tells OCM to return a version-specific IAM permissions blueprint. Without it, the generic blueprint may be missing permissions required by the installer (e.g. `compute.diskTypes.get`).
 
 ### ARO HCP post-install: global pull secret

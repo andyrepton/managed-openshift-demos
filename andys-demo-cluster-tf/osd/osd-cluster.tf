@@ -1,3 +1,10 @@
+# GCP keeps a deleted custom role's ID reserved for about 37 days, so a rebuild
+# with the same prefix soon after a destroy fails. role_prefix overrides the
+# default (the first 8 characters of the cluster name, without dashes).
+locals {
+  role_prefix = coalesce(var.role_prefix, substr(replace(replace(var.cluster_name, "-", ""), "_", ""), 0, 8))
+}
+
 data "google_project" "project" {
   project_id = var.gcp_project_id
 }
@@ -9,7 +16,7 @@ resource "osdgoogle_wif_config" "wif" {
   gcp = {
     project_id     = var.gcp_project_id
     project_number = tostring(data.google_project.project.number)
-    role_prefix    = substr(replace(replace(var.cluster_name, "-", ""), "_", ""), 0, 8)
+    role_prefix    = local.role_prefix
   }
 }
 

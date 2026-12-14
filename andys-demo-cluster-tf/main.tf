@@ -77,4 +77,5 @@ module "osd" {
   compute_nodes            = var.osd_compute_nodes
   compute_machine_type     = var.osd_compute_machine_type
   deploy_virt_machine_pool = var.osd_deploy_virt_machine_pool
+  role_prefix              = var.osd_role_prefix
 }
