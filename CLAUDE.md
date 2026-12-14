@@ -210,7 +210,9 @@ The `/f?url=` form is outdated.
 - Pull `main`, branch from it, work on the branch. After the PR merges, pull
   `main` again before starting anything else.
 - Never push to `main` or force-push without the user's approval at that moment.
-  Feature branches are fine.
+  Feature branches are fine. A request to rebase is not approval to
+  force-push: rebase locally, then ask before every force-push, naming the
+  branches.
 - One PR, one topic (unless the user asks otherwise). Stage explicit paths,
   never `git add -A` or `git add .`, and check the untracked list for files
   that predate the task.
