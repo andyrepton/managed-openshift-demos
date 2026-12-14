@@ -80,6 +80,10 @@ Once Terraform is down to only `aws_vpc`:
    `-vpce-private-router` group, delete just that group with
    `aws ec2 delete-security-group`. Terraform's retry then finishes the VPC.
    Anything else left in the VPC: stop and ask.
+   A cluster built with `deploy_bgp` whose demo cleanup was skipped also
+   leaves a Route Server endpoint and peer (see the Cleanup section of
+   `demo-bgp-on-rosa/README.md`); the destroy then fails before reaching the
+   VPC.
 4. If Terraform's VPC retry runs out first, the destroy fails with
    `DependencyViolation` and only the VPC is left in state. Re-run the same
    targeted destroy: the plan should show 1 to destroy (the VPC).
