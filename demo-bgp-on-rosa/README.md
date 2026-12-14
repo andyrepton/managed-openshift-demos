@@ -349,6 +349,39 @@ blocks deletion while routing CRs exist (`RoutingCRsExist`). Let the
 removes the Route Server peers and reverts the Network operator patch, and
 Terraform cannot delete a Route Server that still has peers.
 
+Check that no peers are left before running Terraform. This prints nothing
+when the operator has removed them all:
+
+```bash
+RS_ID=$(cd ../andys-demo-cluster-tf && terraform output -raw bgp_route_server_id)
+aws ec2 describe-route-server-peers --region eu-west-2 \
+  --query "RouteServerPeers[?RouteServerId=='$RS_ID' && State!='deleted'].[RouteServerPeerId,RouteServerEndpointId]" \
+  --output text
+```
+
+If the cluster was destroyed without these cleanup steps, the operator never
+removed its peer, and the destroy fails partway. Terraform reports the
+endpoint the peer is on as destroyed (`Destruction complete after 0s`) and
+drops it from state, but AWS keeps it. The destroy then fails with
+`Route Server has non-deleted Route Server Endpoint`, `DependencyViolation` on
+both BGP security groups and on the route table associations ("Dynamic
+Route"), and `has some mapped public address(es)` on the internet gateway, all
+caused by that endpoint. To recover (seen on 2026-12-11), for each peer the
+check above prints, delete the peer, wait for it to reach `deleted`, then
+delete its endpoint and wait again:
+
+```bash
+aws ec2 delete-route-server-peer --region eu-west-2 --route-server-peer-id <peer-id>
+aws ec2 describe-route-server-peers --region eu-west-2 --route-server-peer-ids <peer-id> \
+  --query 'RouteServerPeers[0].State' --output text
+aws ec2 delete-route-server-endpoint --region eu-west-2 --route-server-endpoint-id <endpoint-id>
+aws ec2 describe-route-server-endpoints --region eu-west-2 --route-server-endpoint-ids <endpoint-id> \
+  --query 'RouteServerEndpoints[0].State' --output text
+```
+
+Each takes a minute or two. Then re-plan the same targeted destroy, read it
+and apply it.
+
 On ROSA, the operator's ClusterRoleBindings survive `oc delete`. They are named
 `openshift-bgp-cloud-connector-*`, and the managed-cluster admission webhook
 refuses to delete ClusterRoleBindings in the `openshift-` namespace prefix:
