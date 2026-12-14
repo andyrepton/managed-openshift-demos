@@ -10,13 +10,17 @@ to show how a platform team can update and govern developer tooling centrally,
 and it documents the Dev Spaces pitfalls that break custom images. It builds on
 `openshift-devspaces`.
 
-Tested: 2026-11-04, ROSA HCP 4.22.12, Dev Spaces 3.31.2 (UDI 3.31.2 base; image built from the local folder, workspace opened by a person in the browser).
+Tested: 2026-11-04, ROSA HCP 4.22.12, Dev Spaces 3.31.2 (UDI 3.31.2 base; image
+built from GitHub main by the BuildConfig, workspace opened by a person in the
+browser). 2026-12-14, OSD on GCP 4.22.13, Dev Spaces 3.31.5 (image built from
+GitHub main by the BuildConfig in 6 to 10 minutes, workspace opened by a person
+in the browser, alongside the `demo-source2image` one).
 
 The UDI tracks RHEL 9, so its runtimes lag:
 
 | Tool | Shipped UDI | This image |
 |:---|:---|:---|
-| Python | 3.9.25 | **3.14.8** |
+| Python | 3.9.25 | **3.14.x** (3.14.8 at the first test; the newest 3.14 package at build time) |
 | Node | 22.23.2 | **24.22.0** |
 | .NET SDK | 8.0.131 | **10.0.114** (the newest 10.0 package at build time) |
 
@@ -84,6 +88,10 @@ namespace's image stream by default:
 oc policy add-role-to-group system:image-puller system:authenticated -n custom-udi
 ```
 
+It prints `Warning: Group 'system:authenticated' not found`. That is harmless:
+`system:authenticated` is a virtual group with no Group object, and the role
+binding is still created.
+
 ### 3. Make it the default
 
 ```bash
@@ -108,7 +116,7 @@ Or create a workspace with no devfile at all, which is what exercises the
 `defaultComponents` setting from step 3. Then in its terminal:
 
 ```bash
-python3 --version   # 3.14.8
+python3 --version   # 3.14.8 (or a newer 3.14 patch)
 node --version      # v24.22.0
 dotnet --version    # 10.0.114 (or a newer 10.0 patch)
 ```
@@ -127,6 +135,10 @@ depend on the day it was built cannot be reasoned about.
 python3 -I scripts/check-extensions.py           # report drift
 python3 -I scripts/check-extensions.py --check   # exit 1 if a pin is stale
 ```
+
+Upstream keeps releasing, so the report lists newer versions over time. That
+is expected and does not affect a build: the pinned versions still download
+and verify.
 
 It never edits the manifest. Bumping a version means changing the version
 **and** the sha256 together, and a script that rewrote both from whatever
