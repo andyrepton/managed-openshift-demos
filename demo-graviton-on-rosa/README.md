@@ -8,7 +8,7 @@ tags; node selectors place each deployment on the matching nodes, and each app's
 route shows the architecture it runs on. Developers do no extra work to target
 ARM. It is here to show that ROSA supports mixed-architecture clusters.
 
-Tested: 2026-11-05, ROSA HCP 4.22.12 with one m6g.xlarge Graviton node (the console Import from Git step was not run).
+Tested: 2026-12-11, ROSA HCP 4.22.12 with one m6g.xlarge Graviton node (the console Import from Git step was not run).
 
 ## Ahead of time
 
@@ -42,7 +42,7 @@ Now, we will make an image stream that will hold our multi-arch builds:
 $ oc apply -f image-stream.yaml
 ```
 
-Our base image that is used to build the image is the golang.1.18 UBI 8 image. By default, our cluster will only have the AMD64 version of this, so let's now go and sync the other arch's from Red Hat's upstream registries. We can do this by running the following:
+Our base image that is used to build the image is the `golang:1.18-ubi8` image. By default, our cluster will only have the AMD64 version of this, so let's now go and sync the other arch's from Red Hat's upstream registries. We can do this by running the following:
 
 ```
 $ oc import-image golang:1.18-ubi8 --confirm --import-mode="PreserveOriginal" -n openshift
@@ -70,8 +70,8 @@ And now we should see our two tags:
 ```
 $ oc get imagestreamtags
 NAME          IMAGE REFERENCE                                                                                                                                 UPDATED
-hello:amd64   image-registry.openshift-image-registry.svc:5000/multiarch-demo/hello@sha256:030d1bb5db80527b81828a9d332a7ea0181d76b6f07fc53c89c55045066073a4   11 seconds ago
-hello:arm64   image-registry.openshift-image-registry.svc:5000/multiarch-demo/hello@sha256:474a8019bcc62b5310f9e482290030ac42467921703ef8189e4857a553ff54c0   8 seconds ago
+hello:amd64   image-registry.openshift-image-registry.svc:5000/multiarch-demo-proj/hello@sha256:030d1bb5db80527b81828a9d332a7ea0181d76b6f07fc53c89c55045066073a4   11 seconds ago
+hello:arm64   image-registry.openshift-image-registry.svc:5000/multiarch-demo-proj/hello@sha256:474a8019bcc62b5310f9e482290030ac42467921703ef8189e4857a553ff54c0   8 seconds ago
 ```
 
 Let's make two deployments, one for ARM, and one for AMD:
