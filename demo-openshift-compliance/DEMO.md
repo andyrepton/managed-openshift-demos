@@ -1,12 +1,14 @@
 # Stage Script: Compliance Scanning with the Compliance Operator
 
 Live part: about 4 minutes. The CIS scan itself takes about 1.5 minutes
-(92 seconds on 2026-12-11) and runs on stage while you talk; every other
+(92 seconds on ROSA HCP on 2026-12-11; about 2 minutes on OSD, where the
+control-plane nodes are scanned too) and runs on stage while you talk; every other
 command answers in about a second.
 
-The Compliance Operator scans the worker nodes against the CIS benchmark from
+The Compliance Operator scans the nodes against the CIS benchmark from
 inside the cluster. On ROSA with hosted control planes the control plane is
-Red Hat's, so the scan covers the nodes you run.
+Red Hat's and hidden, so the scan covers the worker nodes you run; on OSD,
+ROSA classic and ARO it covers the control-plane nodes too.
 
 ## The day before
 
@@ -57,7 +59,8 @@ oc get profiles.compliance -n openshift-compliance --no-headers | awk '{print $1
 ### 2. Start a CIS scan (tabs 2 and 1)
 
 Show the binding in tab 2: one profile, `ocp4-cis-node`, bound to the
-`default` ScanSetting (daily at 01:00, worker nodes). Then apply it:
+`default` ScanSetting (daily at 01:00; worker nodes on ROSA HCP, control-plane
+and worker nodes on OSD, ROSA classic and ARO). Then apply it:
 
 ```bash
 oc apply -f scansettingbinding-cis.yaml
@@ -75,18 +78,26 @@ Talk while the scan runs; stop the watch (Ctrl+C) when PHASE is `DONE`.
 ### 3. The results (tab 1)
 
 ```bash
-for st in PASS FAIL MANUAL INCONSISTENT; do
-  printf '%s=%s ' "$st" "$(oc get compliancecheckresults -n openshift-compliance \
-    -l compliance.openshift.io/scan-name=ocp4-cis-node-worker,compliance.openshift.io/check-status=$st \
-    --no-headers 2>/dev/null | wc -l | tr -d ' ')"
-done; echo
+for scan in $(oc get compliancesuite cis-compliance -n openshift-compliance -o jsonpath='{.status.scanStatuses[*].name}'); do
+  printf '%s: ' "$scan"
+  for st in PASS FAIL MANUAL INCONSISTENT; do
+    printf '%s=%s ' "$st" "$(oc get compliancecheckresults -n openshift-compliance \
+      -l compliance.openshift.io/scan-name=$scan,compliance.openshift.io/check-status=$st \
+      --no-headers 2>/dev/null | wc -l | tr -d ' ')"
+  done; echo
+done
 ```
 
-On 2026-12-11 it printed `PASS=54 FAIL=0 MANUAL=0 INCONSISTENT=6`.
+On ROSA HCP on 2026-12-11 the worker scan printed
+`PASS=54 FAIL=0 MANUAL=0 INCONSISTENT=6`. On OSD on 2026-12-14: worker
+`PASS=57`, master `PASS=94`, nothing else.
 
 <!-- time: about 1 s (measured 2026-12-11), about 30 s of talk (estimated) -->
 
 ### 4. Why some are inconsistent (tab 1)
+
+Only on a mixed-architecture cluster; skip this step if the counts show no
+INCONSISTENT results (the command prints nothing).
 
 ```bash
 oc get compliancecheckresults -n openshift-compliance \
@@ -118,8 +129,8 @@ oc get compliancecheckresults -n openshift-compliance --no-headers | awk 'NR==1{
 
 | Question | Answer |
 |:---|:---|
-| What about the control plane? | On ROSA with hosted control planes it is Red Hat's responsibility and not visible to the cluster, so these are node profiles. |
-| Can it fix things? | Yes, through `ComplianceRemediation` objects; there were none for this scan. |
+| What about the control plane? | It is Red Hat's responsibility. On ROSA with hosted control planes it is not visible to the cluster, so these are node profiles; on OSD, ROSA classic and ARO the control-plane nodes are scanned too, and the README has an optional platform scan. Findings there go to Red Hat support, not remediations. |
+| Can it fix things? | Yes, through `ComplianceRemediation` objects; there were none for the CIS scan. Do not apply them to control-plane nodes on a managed cluster. |
 | Other benchmarks? | A PCI-DSS 4.0 binding is in the same folder; `oc get profiles.compliance -n openshift-compliance` lists them all. FedRAMP High scans fail in Compliance Operator 1.10.1, so it is not offered. |
 
 ## If something goes wrong
