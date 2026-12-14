@@ -52,6 +52,90 @@ Test campaign started 2026-11-04: one cluster build at a time.
 | demo-stretched-layer2-onto-rosa | | | not tested | | On-premises demos skipped for now |
 | demo-cross-cluster-live-migration | | | not tested | | On-premises demos skipped for now |
 
+## Full testing run
+
+To test many demos at once, build one cluster with every pool and run
+everything that does not depend on something else at the same time. On
+2026-12-11 the infra demos waited for the AI demos to finish, and that wasted
+hours on the most expensive cluster shape (three GPUs plus a metal node).
+
+### Before the build
+
+Settle everything that needs a person first, in one go:
+
+- `rosa whoami` shows the account the cluster will belong to. On 2026-12-11
+  the CLI had switched account and `rosa create admin` returned 403.
+- Any keys the demos need (Hugging Face, a frontier MaaS endpoint), and any
+  steps that need a browser (Dev Spaces workspaces, notebooks, consoles).
+- GPU capacity for the GPU instance type only
+  (`andys-demo-cluster-tf/scripts/test-gpu-capacity-aws.sh`). In eu-west-2,
+  `g7e.2xlarge` was only offered in 2a and 2c on 2026-12-11. The other pools
+  need no capacity test, and a metal instance takes about 20 minutes to start.
+
+### Build
+
+From `andys-demo-cluster-tf/`, with the GPU AZ the capacity test found:
+
+```bash
+terraform plan -var-file=test_all_rosa.tfvars \
+  -var rosa_cluster_name=<name> -var ai_gpu_subnet_index=<N> -out=tfplan
+terraform apply tfplan
+```
+
+One apply builds everything: three GPU nodes, the RHOAI, Graviton, LokiStack
+and metal pools, BGP, AutoNode and the CloudWatch and ACK IAM roles (115
+resources). A ROSA build takes about 20 minutes. Then create an admin and log
+in as the Terraform README describes.
+
+### Start everything at once after login
+
+Each line below is independent of the others. Start them all straight after
+login, each following its own README, and only wait where a line says so:
+
+| Start | Waits for |
+|:---|:---|
+| `openshift-ai/` | nothing |
+| Every model download (namespace, token secret, PVC and download Job) | nothing; the downloads take minutes, so start them first |
+| `openshift-ai-maas/` | the RHOAI operator from `openshift-ai/` |
+| Models served through MaaS, then their demos (`demo-claude-via-open-source-models`, `demo-maas-on-rosa`, `demo-semantic-router-claude-code`, `demo-lightspeed-tuning`) | the MaaS gateway, and their own downloads |
+| `demo-vllm-model-serving`, then `demo-opencode-devspaces` | `openshift-ai/`; the OpenCode demo also needs `openshift-devspaces/` |
+| `demo-object-detection-on-rosa` | nothing (runs on CPU) |
+| `openshift-virt/`, then the VM and BGP demos | the metal node |
+| `logging-operator-lokistack/` and the logging and CloudWatch demos | nothing |
+| `demo-graviton-on-rosa`, `demo-deploy-s3-buckets-with-ack`, `demo-autonode-on-rosa` | nothing |
+| `openshift-gitops/` and the GitOps and Source-to-Image demos | nothing |
+| `openshift-devspaces/` | nothing |
+
+When an agent runs the tests, give it one dependency group per row, following
+the READMEs exactly, with no destructive steps and no commits.
+
+### Teardown
+
+Some demos create AWS resources that Terraform does not own, so tear down in
+this order:
+
+1. Record the PV volume IDs (`oc get pv`) to check for orphaned EBS volumes
+   afterwards.
+2. Run these demos' clean-up steps while the cluster still exists:
+   - `demo-bgp-on-rosa`: delete the `BGPCloudConfiguration`, then check that
+     no Route Server peers are left (its Cleanup section). A peer left behind
+     makes the destroy fail.
+   - `demo-deploy-s3-buckets-with-ack`: delete the `Bucket`, so the
+     controller deletes the S3 bucket.
+   - `demo-autonode-on-rosa`: delete the workload and the NodePool, so
+     AutoNode terminates its EC2 instance.
+3. Plan and apply the destroy with `-target=module.rosa` and the same
+   `-var` overrides as the build. See the ROSA HCP teardown notes in
+   `andys-demo-cluster-tf/CLAUDE.md`: the destroy stops on the LokiStack
+   bucket (`BucketNotEmpty`; empty it then, not before) and on the
+   `-vpce-private-router` security group.
+4. Delete what the CloudWatch demos created: the `<cluster>.infrastructure`
+   and `<cluster>.audit` log groups, `/aws/containerinsights/<cluster>/prometheus`
+   and the `OpenShift-API-Server-<cluster>` dashboard.
+5. Check nothing is left: Terraform state, the VPC, S3 buckets, EC2
+   instances, the recorded EBS volumes, IAM roles named after the cluster and
+   the OIDC provider.
+
 ## Fixes found
 
 Every README problem found while testing, and what was done about it. Status:
@@ -134,3 +218,4 @@ not yet changed), **not fixable yet** (with the reason).
 | 72 | demo-semantic-router-claude-code | maas-consumer-prereqs | The walkthrough said showing tier usage in the RHOAI dashboards was not verified | Verified on the shared base: the frontier tier's tokens show under the router's ServiceAccount; local-tier calls are counted but their tokens are not, so the README now says token quotas do not yet limit the local tier | fixed |
 | 95 | demo-bgp-on-rosa | bgp-teardown-leftovers | A cluster destroyed without the demo cleanup kept the operator's Route Server peer; Terraform dropped the endpoint under it from state as destroyed while AWS kept it, and the destroy failed on the Route Server, both BGP security groups, the route table associations and the internet gateway | Cleanup checks for peers before Terraform and gives the recovery (delete peer, then endpoint, re-plan); the TF teardown notes point there. Recovery run in the 2026-12-11 teardown; the check query verified on the empty case only | fixed |
 | 96 | andys-demo-cluster-tf | lokistack-bucket-teardown | Teardown notes said to empty the LokiStack bucket but not when; emptied before the destroy, it filled up again while Loki ran and the destroy still stopped with `BucketNotEmpty`. demo-openshift-logging said Terraform removes the bucket, which it cannot while it holds logs | Empty it after the cluster is gone, when the destroy stops on that error; the logging README points there. Seen in the 2026-12-11 teardown | fixed |
+| 97 | andys-demo-cluster-tf | test-all-rosa-preset | The all-in-one test preset and the parallel test plan from the 2026-12-11 run were only on the maintainer's laptop, and the preset needed a second apply for AutoNode | `test_all_rosa.tfvars` added with AutoNode in the same apply (`terraform plan` from empty state: 115 to add, including the AutoNode subnet tags), and a "Full testing run" section in this file | fixed |
