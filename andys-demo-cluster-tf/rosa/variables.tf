@@ -165,6 +165,12 @@ variable "ai_gpu_subnet_index" {
   description = "Index into the private subnets list for the GPU machine pool. Use this when the GPU instance type is only available in certain AZs."
 }
 
+variable "zero_egress" {
+  type        = bool
+  default     = false
+  description = "Build the cluster with zero egress: no NAT gateway, VPC endpoints for ECR, S3 and STS, and the zero_egress cluster property (zero-egress.tf)."
+}
+
 variable "properties" {
   type        = map(string)
   default     = {}

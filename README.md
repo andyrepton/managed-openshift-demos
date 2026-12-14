@@ -18,6 +18,7 @@ In a managed environment, the cloud provider and Red Hat handle the cluster's li
 * **[BGP Direct Routing on ROSA HCP](./demo-bgp-on-rosa):** Advertise pod and VM networks directly to the physical fabric with BGP.
 * **[BGP Direct Routing and OpenShift Virtualization on ARO](./demo-bgp-on-aro):** Reach a VM on ARO at its own IP from a peered VNet, with no NAT or load balancer.
 * **[BGP Cloud Connector](./bgp-cloud-connector):** Installs the BGP Cloud Connector operator. Prerequisite for the BGP demos.
+* **[ROSA HCP with Zero Egress](./andys-demo-cluster-tf#rosa-hcp-with-zero-egress):** A preset of the shared Terraform for a ROSA HCP cluster with no outbound internet path: Red Hat images come from the regional ECR mirror over VPC endpoints.
 * **[ROSA HCP with an Admin User](./rosa-hcp-with-user-add):** Standalone Terraform that builds a ROSA HCP cluster with roles, OIDC and an htpasswd admin user in one apply.
 
 ### AWS Integration
