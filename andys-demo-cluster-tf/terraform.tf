@@ -66,7 +66,13 @@ provider "azurerm" {
   subscription_id = var.subscription_id
   # Only register Azure resource providers when an Azure cluster is built,
   # so a ROSA-only plan changes nothing in the Azure subscription.
-  resource_provider_registrations = var.create_aro || var.create_aro_hcp ? "core" : "none"
+  # "legacy" (the azurerm 4.x default; 5.0 changes the default to "none"),
+  # not "core": the ARO modules create a Key Vault, key and secret, and
+  # Microsoft.KeyVault is in legacy but not in core, so on a subscription where
+  # it is not registered yet an ARO build with core fails. Neither set includes
+  # Microsoft.RedHatOpenShift; register that once per subscription with
+  # `az provider register -n Microsoft.RedHatOpenShift`.
+  resource_provider_registrations = var.create_aro || var.create_aro_hcp ? "legacy" : "none"
 }
 
 provider "azapi" {}
