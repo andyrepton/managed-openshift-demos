@@ -18,6 +18,12 @@ with the wrong `aws_region` makes the plan replace the VPC's NAT gateways and
 route table associations. Read the plan's destroy/replace lines before every
 apply.
 
+**Never switch `rosa_zero_egress` on or off for a live cluster.** It moves the
+account roles to a different module address (Terraform destroys and
+recreates them), removes or adds the NAT gateway, and zero egress needs
+`private_cluster = true`, which ROSA only accepts at creation. Build a new
+cluster with `zero_egress_rosa.tfvars` instead.
+
 **Always `-target` a destroy.** `terraform destroy` (or `plan -destroy`)
 without `-target=module.<product>` removes everything in the shared state,
 every other cluster included.
