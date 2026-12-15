@@ -23,7 +23,7 @@ show a workspace that is already running on the custom image.
    workspace created **without a devfile**.
    `oc start-build custom-udi -n custom-udi --follow` now succeeds from
    GitHub `main` (checked 2026-12-11, commit `4d2f739`; the digest checks
-   printed `ok kilo-code 7.8.14`, `ok opencode-extension 1.0.0`,
+   printed `ok kilo-code 7.8.14`, `ok opencode-extension 1.0.0`, `ok continue 2.1.0`,
    `ok opencode-cli 1.19.3`). The build ran for 4m44s; with the wait for the
    build pod it took about 5.5 minutes. On a busy cluster `--follow` can give
    up with `unable to wait for build custom-udi-1 to run: timed out waiting
@@ -72,7 +72,7 @@ oc get checluster devspaces -n openshift-operators \
 oc get rolebinding -n custom-udi -o wide | grep system:image-puller
 
 # What the image carries, as published for self-service: Kilo Code 7.8.14,
-# OpenCode (editor button) 1.0.0, OpenCode CLI 1.19.3.
+# OpenCode (editor button) 1.0.0, Continue 2.1.0, OpenCode CLI 1.19.3.
 oc get configmap udi-capabilities -n custom-udi -o jsonpath='{.data.capabilities\.json}' \
   | jq -r '.tools[] | "\(.displayName) \(.version)"'
 
@@ -160,7 +160,7 @@ In the workspace terminal:
 python3 --version   # Python 3.14.8
 node --version      # v24.22.0
 dotnet --version    # 10.0.114 (or a newer 10.0 patch)
-ls /opt/extensions  # kilocode.vsix  opencode.vsix
+ls /opt/extensions  # continue.vsix  kilocode.vsix  opencode.vsix
 ls -l /usr/bin/opencode   # a link to /opt/opencode/bin/opencode
 ```
 
@@ -186,7 +186,7 @@ oc get configmap udi-capabilities -n custom-udi -o jsonpath='{.data.capabilities
 > exactly what is in it, rather than a hard-coded list that drifts. That is the
 > next demo, Dev Spaces self-service in Developer Hub."
 
-<!-- time: 0.3 s command (measured 2026-12-11; prints Kilo Code 7.8.14, OpenCode (editor button) 1.0.0, OpenCode CLI 1.19.3), about 20 s of talk (estimated) -->
+<!-- time: 0.3 s command (measured 2026-12-11; prints Kilo Code 7.8.14, OpenCode (editor button) 1.0.0, Continue 2.1.0, OpenCode CLI 1.19.3), about 20 s of talk (estimated) -->
 
 ## Questions you may get
 
