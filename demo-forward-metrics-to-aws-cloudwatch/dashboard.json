@@ -77,14 +77,14 @@
       "height": 6,
       "properties": {
         "metrics": [
-          [ { "expression": "SEARCH('{ContainerInsights/Prometheus,ClusterName,Service,resource} Service=\"kubernetes\" ClusterName=\"CLUSTER_NAME_REPLACE_ME\" ClusterName=\"CLUSTER_NAME_REPLACE_ME\" MetricName=\"etcd_object_counts\"', 'Maximum', 60)", "id": "e1", "region": "AWS_REGION_REPLACE_ME", "label": "[max: ${MAX}, avg: ${AVG}] " } ]
+          [ { "expression": "SEARCH('{ContainerInsights/Prometheus,ClusterName,Service,resource} Service=\"kubernetes\" ClusterName=\"CLUSTER_NAME_REPLACE_ME\" ClusterName=\"CLUSTER_NAME_REPLACE_ME\" MetricName=\"apiserver_storage_objects\"', 'Maximum', 60)", "id": "e1", "region": "AWS_REGION_REPLACE_ME", "label": "[max: ${MAX}, avg: ${AVG}] " } ]
         ],
         "view": "timeSeries",
         "stacked": false,
         "region": "AWS_REGION_REPLACE_ME",
         "stat": "Maximum",
         "period": 60,
-        "title": "etcd Object Count per Resource Type"
+        "title": "API Server Storage Objects per Resource Type"
       }
     }
   ]

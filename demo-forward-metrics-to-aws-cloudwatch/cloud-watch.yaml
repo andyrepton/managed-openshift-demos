@@ -33,7 +33,7 @@ data:
                   "label_matcher": "^kubernetes-apiservers;(services|daemonsets.apps|deployments.apps|configmaps|endpoints|secrets|serviceaccounts|replicasets.apps)",
                   "dimensions": [["ClusterName","Service","resource"]],
                   "metric_selectors": [
-                  "^etcd_object_counts$"
+                  "^apiserver_storage_objects$"
                   ]
                 },
                 {"source_labels": ["job", "name"],
