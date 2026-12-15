@@ -86,7 +86,7 @@ A minimal default config is also provided in `olsconfig-default.yaml` for compar
 - `olsconfig-default.yaml`: Minimal baseline config with defaults
 - `olsconfig-tuned.yaml`: Tuned config with improved tool calling
 - `olsconfig-with-mcp-server.yaml`: Tuned config with the OpenShift AI MCP server from `../openshift-ai-mcp-server`
-- `mcp-server-secret.yaml`: the shape of the `external-mcp-credentials` Secret (create it from stdin, see External MCP Servers)
+- `mcp-server-secret.yaml`: the shape of a Secret for an external MCP server's header (key `header`; not needed for the OpenShift AI MCP server, and not tested)
 - `kustomization.yaml`: Kustomize overlay using tuned config
 
 ## RBAC: Granting User Access
@@ -187,8 +187,8 @@ Each `mcpServers` entry can send headers, with `valueFrom.type`:
 | `client` | A value the client sends with each request (marked for removal upstream) |
 
 These were not tested here (the OpenShift AI server needs no authentication).
-For `secret`, the upstream service reads the key `header` from the Secret, not
-`token` as in `mcp-server-secret.yaml`; check that against your Lightspeed
+For `secret`, the upstream service reads the key `header` from the Secret
+(`mcp-server-secret.yaml` shows the shape); check that against your Lightspeed
 version before relying on it.
 
 ### Timeouts
