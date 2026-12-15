@@ -1,322 +1,104 @@
-# ROSA HCP Blue-Green Deployment
+# ROSA HCP Blue-Green
 
-Terraform project for deploying ROSA HCP (Hosted Control Planes) clusters in a blue-green configuration. Supports multiple independent cluster pairs, connected via an AWS Transit Gateway, with individually controllable OpenShift versions for zero-downtime upgrades.
+This demo runs two ROSA HCP clusters side by side in one region, blue and
+green, each on its own OpenShift version, with their VPCs joined by an AWS
+transit gateway. One cluster can be upgraded while the other keeps serving,
+then traffic moves across and the second is upgraded. It is here to show
+zero-downtime upgrades on a managed OpenShift service, and clusters that can
+reach each other privately. The clusters come from the shared
+[multi-cluster Terraform](../terraform).
+
+Tested: 2026-12-15, ROSA HCP 4.22.12: building the clusters, the private link
+check (blue reached a green node, `401`) and an IRSA role assumed from a pod.
+The upgrade steps were not run.
 
 ## Architecture
 
 ```
-                         ┌──────────────────────────┐
-                         │      Transit Gateway      │
-                         │    (connects all VPCs)     │
-                         └──┬───────┬───────┬───┬────┘
-                            │       │       │   │
-              ┌─────────────┘       │       │   └──────────────┐
-              │                     │       │                  │
-   ┌──────────┴───────┐  ┌─────────┴──────┐│  ┌───────────────┴──┐
-   │  VPC (Prod Blue)  │  │ VPC (Prod Grn) ││  │  VPC (Stg Blue)  │ ...
-   │  10.0.0.0/24      │  │ 10.0.1.0/24    ││  │  10.0.2.0/24     │
-   │                   │  │                ││  │                  │
-   │ ┌───────────────┐ │  │ ┌─────────────┐││  │ ┌──────────────┐ │
-   │ │  LB Subnets   │ │  │ │ LB Subnets  │││  │ │  LB Subnets  │ │
-   │ │  3x /28       │ │  │ │ 3x /28      │││  │ │  3x /28      │ │
-   │ │  (public)     │ │  │ │ (public)    │││  │ │  (public)    │ │
-   │ └───────────────┘ │  │ └─────────────┘││  │ └──────────────┘ │
-   │ ┌───────────────┐ │  │ ┌─────────────┐││  │ ┌──────────────┐ │
-   │ │  App Subnets  │ │  │ │ App Subnets │││  │ │  App Subnets │ │
-   │ │  3x /26       │ │  │ │ 3x /26      │││  │ │  3x /26      │ │
-   │ │  (private)    │ │  │ │ (private)   │││  │ │  (private)   │ │
-   │ └───────────────┘ │  │ └─────────────┘││  │ └──────────────┘ │
-   │                   │  │                ││  │                  │
-   │   ROSA HCP        │  │  ROSA HCP      ││  │   ROSA HCP       │
-   │   v4.17.10        │  │  v4.17.10      ││  │   v4.17.10       │
-   └───────────────────┘  └────────────────┘│  └──────────────────┘
-                                            │
-        ── Production Pair ──               │  ── Staging Pair ──
-                                            │
-                                  ┌─────────┴────────┐
-                                  │ VPC (Stg Green)   │
-                                  │ 10.0.3.0/24       │
-                                  │  ...               │
-                                  └───────────────────┘
+               Transit gateway (routes between the VPCs)
+                 /                                \
+  VPC 10.10.0.0/16                          VPC 10.20.0.0/16
+  poc-andyr-blue (ROSA HCP 4.22.x)          poc-andyr-green (ROSA HCP 4.22.x)
 ```
 
-Each cluster gets its own VPC with:
-- **Load balancer subnets** (public, 3x /28): for ingress controllers and external-facing services
-- **Application subnets** (private, 3x /26): for ROSA HCP worker nodes (receives 75% of the /24 address space)
+Each cluster has its own VPC with private subnets for the workers and public
+subnets for the load balancers, and a NAT gateway. The transit gateway adds a
+route in each VPC's private route tables to the other VPC.
 
-All VPCs are connected via a Transit Gateway with automatic route propagation, enabling cross-cluster communication.
+## Build the clusters
 
-## Prerequisites
-
-- Terraform >= 1.5.7
-- AWS CLI configured with appropriate permissions
-- A Red Hat account with ROSA HCP entitlement
-- An RHCS token (set via `RHCS_TOKEN` environment variable, or `rosa login` / `ocm login`)
-- ROSA HCP prerequisites completed (`rosa verify permissions`, `rosa verify quota`)
-
-## Usage
-
-1. **Copy the example tfvars:**
-
-   ```bash
-   cp terraform.tfvars.example terraform.tfvars
-   ```
-
-2. **Edit `terraform.tfvars`** to define your cluster pairs:
-
-   ```hcl
-   cluster_pairs = {
-     "production" = {
-       blue_cidr     = "10.0.0.0/24"
-       green_cidr    = "10.0.1.0/24"
-       blue_version  = "4.17.10"
-       green_version = "4.17.10"
-     }
-   }
-   ```
-
-3. **Set your RHCS token:**
-
-   ```bash
-   export RHCS_TOKEN="your-ocm-token"
-   ```
-
-4. **Deploy:**
-
-   ```bash
-   terraform init
-   terraform plan
-   terraform apply
-   ```
-
-## Configuration Reference
-
-### `cluster_pairs`
-
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `blue_cidr` | string | required | VPC CIDR for the blue cluster (e.g. `"10.0.0.0/24"`). Must not overlap with other CIDRs. |
-| `green_cidr` | string | required | VPC CIDR for the green cluster (e.g. `"10.0.1.0/24"`). Must not overlap with other CIDRs. |
-| `blue_version` | string | required | OpenShift version for the blue cluster |
-| `green_version` | string | required | OpenShift version for the green cluster |
-| `replicas` | number | 3 | Number of worker nodes (spread across 3 AZs) |
-| `machine_type` | string | "m5.xlarge" | EC2 instance type for workers |
-| `private` | bool | false | Make cluster API and routes private |
-| `upgrade_acknowledgements_for` | string | null | Minor version acknowledgement for upgrades (e.g. "4.18") |
-| `machine_pools` | map(object) | {} | Additional machine pools applied to both blue and green clusters in the pair |
-
-#### `machine_pools`
-
-Each entry in the `machine_pools` map creates an additional node pool on both the blue and green clusters in the pair. The pool inherits the cluster's OpenShift version automatically. Uses the official Red Hat `machine-pool` submodule from `terraform-redhat/rosa-hcp/rhcs`.
-
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `name` | string | required | Machine pool name (lowercase alphanumeric and hyphens) |
-| `instance_type` | string | required | EC2 instance type (e.g. `"m5.2xlarge"`) |
-| `replicas` | number | null | Fixed number of replicas (mutually exclusive with `autoscaling`) |
-| `autoscaling` | object | null | `{ enabled = true, min_replicas = 1, max_replicas = 5 }` |
-| `labels` | map(string) | null | Kubernetes node labels |
-| `taints` | list(object) | null | Kubernetes node taints (`key`, `value`, `schedule_type`) |
-| `auto_repair` | bool | true | Automatically repair unhealthy nodes |
-| `subnet_index` | number | 0 | Index into the VPC's private subnets (0, 1, or 2: one per AZ) |
-| `aws_tags` | map(string) | {} | Additional AWS tags on the node pool instances |
-
-### `irsa_roles`
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `cluster_key` | string | Target cluster in `<pair_name>-<color>` format (e.g. "production-blue") |
-| `role_name` | string | Descriptive name for the IAM role |
-| `namespace` | string | Kubernetes namespace of the service account |
-| `service_account` | string | Kubernetes service account name |
-| `policy_arns` | list(string) | IAM policy ARNs to attach |
-
-### Adding a new cluster pair
-
-Add an entry to `cluster_pairs` with non-overlapping CIDRs:
-
-```hcl
-cluster_pairs = {
-  "production" = {
-    blue_cidr     = "10.0.0.0/24"
-    green_cidr    = "10.0.1.0/24"
-    blue_version  = "4.17.10"
-    green_version = "4.17.10"
-  }
-  # New pair:
-  "staging" = {
-    blue_cidr     = "10.0.2.0/24"
-    green_cidr    = "10.0.3.0/24"
-    blue_version  = "4.17.10"
-    green_version = "4.17.10"
-  }
-}
-```
-
-### Adding machine pools
-
-Define machine pools inside a cluster pair. They are created on both the blue and green clusters:
-
-```hcl
-cluster_pairs = {
-  "production" = {
-    blue_cidr     = "10.0.0.0/24"
-    green_cidr    = "10.0.1.0/24"
-    blue_version  = "4.17.10"
-    green_version = "4.17.10"
-
-    machine_pools = {
-      "infra" = {
-        name          = "infra"
-        instance_type = "m5.2xlarge"
-        replicas      = 3
-        subnet_index  = 0
-        labels = {
-          "node-role.kubernetes.io/infra" = ""
-        }
-        taints = [{
-          key           = "node-role.kubernetes.io/infra"
-          value         = ""
-          schedule_type = "NoSchedule"
-        }]
-      }
-      "gpu" = {
-        name          = "gpu"
-        instance_type = "g5.2xlarge"
-        subnet_index  = 1
-        autoscaling = {
-          enabled      = true
-          min_replicas = 0
-          max_replicas = 5
-        }
-        labels = {
-          "nvidia.com/gpu" = "true"
-        }
-      }
-    }
-  }
-}
-```
-
-### Adding IRSA roles
-
-```hcl
-irsa_roles = {
-  "prod-blue-s3-reader" = {
-    cluster_key     = "production-blue"
-    role_name       = "s3-reader"
-    namespace       = "my-app"
-    service_account = "s3-reader-sa"
-    policy_arns     = ["arn:aws:iam::aws:policy/AmazonS3ReadOnlyAccess"]
-  }
-}
-```
-
-After `terraform apply`, annotate the service account in your cluster:
+From [`../terraform`](../terraform), with the prerequisites in its README:
 
 ```bash
-oc annotate serviceaccount -n my-app s3-reader-sa \
-  eks.amazonaws.com/role-arn=$(terraform output -json irsa_role_arns | jq -r '."prod-blue-s3-reader"')
+cd ../terraform
+terraform init
+terraform workspace select -or-create blue-green
+terraform plan -var-file=blue-green.tfvars -out=tfplan
+terraform apply tfplan
+terraform output clusters
 ```
 
-## Upgrade Guide
+Then create an admin and log in to each cluster ("Log in" in that README),
+with one kubeconfig per cluster (`~/.kube/poc-andyr-blue`,
+`~/.kube/poc-andyr-green`).
 
-The blue-green pattern allows you to upgrade one cluster at a time while the other serves traffic.
+## Show the private link between the clusters
 
-### Patch version upgrade (e.g. 4.17.8 -> 4.17.10)
-
-1. **Upgrade the blue cluster first.** Edit `terraform.tfvars`:
-
-   ```hcl
-   cluster_pairs = {
-     "production" = {
-       blue_cidr     = "10.0.0.0/24"
-       green_cidr    = "10.0.1.0/24"
-       blue_version  = "4.17.10"   # <- upgraded
-       green_version = "4.17.8"    # <- still on old version
-     }
-   }
-   ```
-
-2. **Apply:**
-
-   ```bash
-   terraform plan    # Review: only production-blue cluster changes
-   terraform apply
-   ```
-
-3. **Validate** the blue cluster is healthy (check workloads, run smoke tests).
-
-4. **Upgrade green.** Update `green_version` to `"4.17.10"` and apply again.
-
-### Minor version upgrade (e.g. 4.17.x -> 4.18.x)
-
-Minor version upgrades require explicit acknowledgement of breaking changes.
-
-1. **Upgrade blue:**
-
-   ```hcl
-   cluster_pairs = {
-     "production" = {
-       blue_cidr                    = "10.0.0.0/24"
-       green_cidr                   = "10.0.1.0/24"
-       blue_version                 = "4.18.2"
-       green_version                = "4.17.10"
-       upgrade_acknowledgements_for = "4.18"  # Required for minor version jumps
-     }
-   }
-   ```
-
-2. **Apply and validate**, same as patch upgrades.
-
-3. **Upgrade green** by changing `green_version` and applying again.
-
-4. **Remove acknowledgement** after both clusters are upgraded:
-
-   ```hcl
-   upgrade_acknowledgements_for = null  # or remove the line
-   ```
-
-### Rollback
-
-If the upgraded cluster has issues, shift traffic back to the non-upgraded cluster using your load balancer or DNS configuration. The non-upgraded cluster remains untouched throughout the process. Once the issue is resolved, you can retry the upgrade.
-
-### Pre-upgrade checklist
-
-- [ ] Check available versions: `rosa list versions --hosted-cp`
-- [ ] Review the [OpenShift release notes](https://docs.openshift.com/rosa/rosa_release_notes/rosa-release-notes.html) for breaking changes
-- [ ] Ensure workloads on the target cluster can tolerate a rolling restart
-- [ ] Verify your IRSA roles and policies are compatible with the new version
-- [ ] Run `terraform plan` and confirm only the intended cluster is affected
-
-## Module Versions
-
-| Module | Version | Source |
-|--------|---------|--------|
-| ROSA HCP | 1.7.4 | `terraform-redhat/rosa-hcp/rhcs` |
-| VPC | 6.6.1 | `terraform-aws-modules/vpc/aws` |
-| Transit Gateway | 3.2.0 | `terraform-aws-modules/transit-gateway/aws` |
-
-| Provider | Version |
-|----------|---------|
-| `hashicorp/aws` | >= 5.38.0 |
-| `terraform-redhat/rhcs` | >= 1.7.7 |
-
-## Subnet Design
-
-Each VPC uses a CIDR block (set via `blue_cidr`/`green_cidr` in tfvars) split into two tiers:
-
-| Tier | Subnets | Size | Total IPs | Purpose |
-|------|---------|------|-----------|---------|
-| Load Balancer | 3x /28 (public) | 16 each | 48 | Ingress, external LBs |
-| Application | 3x /26 (private) | 64 each | 192 | ROSA worker nodes |
-
-The application tier receives 75% of the address space. Each tier spans all 3 availability zones.
-
-## Cleanup
+The clusters reach each other's nodes over the transit gateway, with no
+public internet in between. Take a node address in green, and reach it from a
+pod in blue:
 
 ```bash
-terraform destroy
+GREEN_NODE=$(KUBECONFIG=~/.kube/poc-andyr-green oc get nodes \
+  -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
+KUBECONFIG=~/.kube/poc-andyr-blue oc run tgw-check -n default --rm -i --restart=Never \
+  --image=registry.access.redhat.com/ubi9/ubi-minimal -- \
+  curl -sk -m 10 -o /dev/null -w '%{http_code}\n' "https://${GREEN_NODE}:10250/healthz"
 ```
 
-This will remove all clusters, VPCs, the transit gateway, and any IRSA roles. ROSA HCP cluster deletion takes approximately 15-20 minutes.
+It prints `401`: the green node's kubelet answered (and refused the anonymous
+request), so the traffic crossed the transit gateway.
+
+## Upgrade one cluster at a time
+
+Not tested yet: the upgrade steps below follow from how the shared module sets
+the cluster version, but no upgrade has been run with this Terraform.
+
+1. Check the versions you can move to: `rosa list upgrades -c poc-andyr-blue`.
+2. Upgrade blue first. In `blue-green.tfvars`, change blue's
+   `openshift_version` only:
+
+   ```hcl
+   blue = {
+     name              = "poc-andyr-blue"
+     openshift_version = "4.22.25"   # upgraded
+     vpc_cidr          = "10.10.0.0/16"
+   }
+   ```
+
+   For a minor version (for example 4.22 to 4.23), also set
+   `upgrade_acknowledgements_for = "4.23"` on that cluster.
+
+3. Plan and check that only the blue cluster changes, then apply:
+
+   ```bash
+   terraform plan -var-file=blue-green.tfvars -out=tfplan
+   terraform apply tfplan
+   ```
+
+4. Check blue (nodes, workloads, smoke tests), move traffic to it, then do the
+   same for green.
+
+If the upgraded cluster has problems, keep traffic on the other one: it is not
+touched until you change its version.
+
+## Clean Up
+
+From `../terraform`, in the `blue-green` workspace (see "Tear down" in its
+README):
+
+```bash
+terraform workspace select blue-green
+terraform plan -destroy -var-file=blue-green.tfvars -out=tfplan
+terraform apply tfplan
+```

@@ -13,7 +13,18 @@ application regional failover.
 
 ## Ahead of time
 
-- Ensure you have two ROSA clusters. You can use the terraform in ./rosa-terraform to achieve this
+- Build the two ROSA clusters with the [multi-cluster Terraform](../multi-cluster-demos/terraform)
+  (`poc-andyr-1` in eu-west-1 and `poc-andyr-2` in eu-central-1, the regions
+  the Route 53 and Global Accelerator Terraform here use):
+
+```bash
+cd ../multi-cluster-demos/terraform
+terraform init
+terraform workspace select -or-create multi-region
+terraform plan -var-file=multi-region.tfvars -out=tfplan
+terraform apply tfplan
+export TF_VAR_cluster_name=poc-andyr   # the commands below use ${TF_VAR_cluster_name}-1 and -2
+```
 
 - Create your users:
 
@@ -353,6 +364,8 @@ terraform destroy
 cd ../route53
 terraform destroy
 
-cd ../rosa-terraform
-terraform destroy
+cd ../../multi-cluster-demos/terraform
+terraform workspace select multi-region
+terraform plan -destroy -var-file=multi-region.tfvars -out=tfplan
+terraform apply tfplan
 ```
