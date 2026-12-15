@@ -10,7 +10,7 @@ through a familiar API with per-key access control. It is here to show ROSA
 running shared, governed model endpoints for internal users. It assumes MaaS is
 already deployed.
 
-Tested: 2026-12-10, ROSA HCP 4.22.12, RHOAI 3.5.5, on `openshift-ai-maas/`, in an OpenShift AI workbench created by a person in the dashboard (simulator notebook not tested).
+Tested: 2026-12-10, ROSA HCP 4.22.12, RHOAI 3.5.5, on `openshift-ai-maas/`, in an OpenShift AI workbench created by a person in the dashboard. 2026-12-15, RHOAI 3.5.6: the simulator notebook too, run by a person in the workbench (against Granite 4.1 30B, set in `MAAS_MODEL`, as no simulator model was deployed).
 
 ## Overview
 
