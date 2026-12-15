@@ -91,3 +91,8 @@ output "zero_egress_bastion_id" {
   value       = var.create_rosa ? module.rosa[0].zero_egress_bastion_id : null
   description = "SSM bastion of a zero egress ROSA cluster (zero_egress_rosa.tfvars). See the README for the port-forward."
 }
+
+output "bgp_test_instance_id" {
+  value       = var.create_rosa && var.deploy_bgp ? module.rosa[0].bgp_test_instance_id : null
+  description = "BGP test instance for demo-bgp-on-rosa's reachability check (deploy_bgp_test_instance)."
+}

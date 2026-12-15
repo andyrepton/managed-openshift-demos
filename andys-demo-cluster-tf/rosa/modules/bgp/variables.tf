@@ -40,6 +40,12 @@ variable "operator_namespace" {
   description = "Namespace for the bgp-cloud-connector operator."
 }
 
+variable "deploy_test_instance" {
+  type        = bool
+  default     = false
+  description = "Add an SSM-managed EC2 instance in the VPC for the reachability check (bgp-test-instance.tf)."
+}
+
 variable "operator_service_account" {
   type        = string
   default     = "openshift-bgp-cloud-connector-controller-manager"
