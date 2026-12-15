@@ -59,7 +59,7 @@ In a managed environment, the cloud provider and Red Hat handle the cluster's li
 * **[vLLM Model Serving](./demo-vllm-model-serving):** Serve Devstral coding model via vLLM on OpenShift AI with RawDeployment.
 * **[Claude Code via Open Source Models](./demo-claude-via-open-source-models):** Run Claude Code against self-hosted LLMs with LiteLLM and MaaS.
 * **[Model as a Service (MaaS)](./demo-maas-on-rosa):** LLM inference via OpenAI-compatible MaaS API.
-* **[GitLab Duo on ROSA](./demo-gitlab-duo-on-rosa):** GitLab + Duo AI code assistant with in-cluster LLM serving.
+* **[GitLab Duo on ROSA](./demo-gitlab-duo-on-rosa):** GitLab + Duo AI code assistant with in-cluster LLM serving. Deprecated: no longer maintained or tested (no GitLab Duo licence).
 * **[Tuning OpenShift Lightspeed](./demo-lightspeed-tuning):** Improve Lightspeed tool calling against a self-hosted model.
 * **[Claude Code with vLLM Semantic Router](./demo-semantic-router-claude-code):** One model name for Claude Code: everyday coding runs on local GPUs, hard reasoning goes to a frontier model.
 

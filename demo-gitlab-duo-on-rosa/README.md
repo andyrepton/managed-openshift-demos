@@ -1,5 +1,9 @@
 # Gitlab Duo on ROSA
 
+> **Deprecated (2026-12-15).** There is no GitLab Duo licence to test or
+> present this demo with any more, so it is no longer maintained or tested.
+> The steps below are kept for reference and may not work as written.
+
 This demo builds a self-hosted development and AI tooling stack on Red Hat
 OpenShift Service on AWS (ROSA). It installs GitLab with the GitLab Operator and
 runs the GitLab AI Gateway in the cluster for GitLab Duo, serves a Mistral Small
