@@ -37,13 +37,15 @@ until oc get csv -n openshift-mtv 2>/dev/null | grep mtv-operator | grep -q Succ
 The `ForkliftController` can only be created once the operator has installed
 its CRD, which is why it is a separate step. Right after the apply only the
 `forklift-operator` deployment exists, and the operator creates the others over
-the next minute or two, so wait for the `host` provider first:
+the next minute or two. Wait for the controller to report `Successful` (the
+operator has created everything), then for the deployments and the `host`
+provider:
 
 ```bash
 oc apply -f forklift-controller.yaml
-until oc get provider host -n openshift-mtv >/dev/null 2>&1; do sleep 10; done
-oc wait provider host -n openshift-mtv --for=condition=Ready --timeout=10m
+oc wait forkliftcontroller/forklift-controller -n openshift-mtv --for=condition=Successful --timeout=10m
 oc wait deployment --all -n openshift-mtv --for=condition=Available --timeout=10m
+oc wait provider host -n openshift-mtv --for=condition=Ready --timeout=10m
 ```
 
 ### 3. Verify
@@ -54,7 +56,10 @@ oc get provider -n openshift-mtv
 ```
 
 Every pod is `Running`, and MTV has created a `host` provider of type
-`openshift` (the local cluster) with `READY` `True`. **Migration for
+`openshift` (the local cluster) with `READY` `True`. For a minute or two after
+step 2 the operator runs a second pass that restarts `forklift-controller` and
+`forklift-api`, so a new pod of either can still show `ContainerCreating`
+next to the old one. **Migration for
 Virtualization** appears in the console's navigation after a browser refresh.
 
 ## Clean Up
