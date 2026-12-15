@@ -81,8 +81,7 @@ oc get checluster devspaces -n openshift-operators -o jsonpath='{.status.cheURL}
 ```
 
 Then, in the Dev Spaces dashboard
-(`https://devspaces.apps.rosa.poc-andyr1.1iju.p3.openshiftapps.com` on the
-test cluster), create a **new workspace with no devfile** (an empty
+(`oc get checluster devspaces -n openshift-operators -o jsonpath='{.status.cheURL}'`), create a **new workspace with no devfile** (an empty
 workspace). That is what uses the cluster default image. Wait until
 the editor loads and open a terminal in it.
 

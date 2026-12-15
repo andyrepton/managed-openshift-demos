@@ -12,7 +12,7 @@ This document provides a reproducible test case for the JSON parsing error repor
 
 1. **Start monitoring in a separate terminal:**
 ```bash
-cd /Users/arepton/git/andyrepton/managed-openshift-demos/demo-claude-via-open-source-models
+cd managed-openshift-demos/demo-claude-via-open-source-models   # from where you cloned the repo
 ./scripts/monitor-json-errors.sh
 ```
 
