@@ -17,7 +17,13 @@ Tested: 2026-12-10, ROSA HCP 4.22.12, Logging 6.6.3, Loki Operator 6.6.3, Cluste
   Loki: apply [andys-demo-cluster-tf](../andys-demo-cluster-tf) with
   `deploy_lokistack_machine_pool = true` (two m5.4xlarge nodes labelled
   `node_type=lokistack`, the bucket and the role). `lokistack-install.yaml`
-  runs every Loki component on those nodes.
+  runs every Loki component on those nodes, so check they are there (two
+  nodes); on a cluster built before the label was added, apply the Terraform
+  again first, or every Loki pod stays `Pending`:
+
+  ```bash
+  oc get nodes -l node_type=lokistack
+  ```
 * [logging-operator-lokistack](../logging-operator-lokistack): the Logging and
   Loki operators.
 * The Cluster Observability Operator, for the console's Logs view. If it is not
