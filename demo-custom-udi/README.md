@@ -32,6 +32,7 @@ It also carries the approved AI coding assistants, pinned and digest-verified:
 |:---|:---|:---|
 | Kilo Code | 7.8.14 | `/opt/extensions/kilocode.vsix` |
 | OpenCode (editor shim) | 1.0.0 | `/opt/extensions/opencode.vsix` |
+| Continue | 2.1.0 | `/opt/extensions/continue.vsix` |
 | OpenCode CLI | 1.19.3 | `/usr/bin/opencode` |
 
 **One image serves every combination.** The `.vsix` files are inert until a
@@ -105,8 +106,8 @@ devfile you want on the new image.
 
 ### 4. Verify
 
-Either start a workspace from this demo's devfile, which prints the versions
-on start:
+Either start a workspace from this demo's devfile, which installs the three
+baked-in extensions (nothing is downloaded at start) and prints the versions:
 
 ```
 https://<devspaces-url>#https://github.com/andyrepton/managed-openshift-demos?devfilePath=demo-custom-udi/devfile.yaml
@@ -119,6 +120,13 @@ Or create a workspace with no devfile at all, which is what exercises the
 python3 --version   # 3.14.8 (or a newer 3.14 patch)
 node --version      # v24.22.0
 dotnet --version    # 10.0.114 (or a newer 10.0 patch)
+```
+
+In a workspace from the devfile, check that every extension it installs is in
+the image (three `ok` lines):
+
+```bash
+for f in $(echo "$DEFAULT_EXTENSIONS" | tr ';' ' '); do test -f "$f" && echo "ok $f" || echo "MISSING $f"; done
 ```
 
 Workspaces must be **new**. Reopening a stopped workspace keeps the old
