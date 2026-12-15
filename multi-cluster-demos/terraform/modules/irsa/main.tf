@@ -23,10 +23,12 @@ data "aws_iam_policy_document" "irsa_trust" {
       values   = ["system:serviceaccount:${var.namespace}:${var.service_account}"]
     }
 
+    # ROSA's pod identity webhook gives the projected token the audience
+    # "openshift", not "sts.amazonaws.com" (tested 2026-12-15).
     condition {
       test     = "StringEquals"
       variable = "${local.oidc_id}:aud"
-      values   = ["sts.amazonaws.com"]
+      values   = ["openshift"]
     }
 
     principals {

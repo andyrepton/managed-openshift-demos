@@ -171,6 +171,24 @@ variable "zero_egress" {
   description = "Build the cluster with zero egress: no NAT gateway, VPC endpoints for ECR, S3 and STS, and the zero_egress cluster property (zero-egress.tf)."
 }
 
+variable "machine_cidr" {
+  type        = string
+  default     = null
+  description = "Machine CIDR of the cluster; must contain the VPC's subnets. Null uses the ROSA default (10.0.0.0/16), which matches the default vpc_cidr_block."
+}
+
+variable "upgrade_acknowledgements_for" {
+  type        = string
+  default     = null
+  description = "Acknowledge the agreements for a minor version upgrade, for example \"4.23\"."
+}
+
+variable "connected_cidrs" {
+  type        = list(string)
+  default     = []
+  description = "CIDRs of other clusters' VPCs that may reach this cluster's workers (transit gateway or peering). Needs create_vpc = true and takes effect only when the cluster is created (connected.tf)."
+}
+
 variable "properties" {
   type        = map(string)
   default     = {}

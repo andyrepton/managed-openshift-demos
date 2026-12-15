@@ -3,12 +3,13 @@ module "transit_gateway" {
   version = "3.2.0"
 
   name        = var.name
-  description = "Transit gateway connecting blue-green ROSA HCP VPCs"
+  description = "Transit gateway connecting the VPCs of ROSA HCP clusters"
 
   enable_default_route_table_association = true
   enable_default_route_table_propagation = true
   enable_dns_support                     = true
-  enable_auto_accept_shared_attachments  = true
+  # All VPCs are in this account: no RAM share or cross-account attachments.
+  share_tgw = false
 
   vpc_attachments = {
     for k, v in var.vpc_attachments : k => {
@@ -28,8 +29,10 @@ locals {
   cross_routes = flatten([
     for src_key, src in var.vpc_attachments : [
       for dst_key, dst in var.vpc_attachments : [
-        for rt_id in src.private_route_table_ids : {
-          key              = "${src_key}-to-${dst_key}-${rt_id}"
+        # Keyed by position, not route table ID: the IDs are unknown until the
+        # VPCs exist, and for_each keys must be known at plan time.
+        for i, rt_id in src.private_route_table_ids : {
+          key              = "${src_key}-to-${dst_key}-${i}"
           route_table_id   = rt_id
           destination_cidr = dst.vpc_cidr
         }
