@@ -15,8 +15,9 @@ Tested: 2026-12-10, ROSA HCP 4.22.12, Logging 6.6.3, Loki Operator 6.6.3, Cluste
 
 * A ROSA cluster with LokiStack capacity, an S3 bucket and an IAM role for
   Loki: apply [andys-demo-cluster-tf](../andys-demo-cluster-tf) with
-  `deploy_lokistack_machine_pool = true` (two m5.4xlarge nodes, the bucket and
-  the role).
+  `deploy_lokistack_machine_pool = true` (two m5.4xlarge nodes labelled
+  `node_type=lokistack`, the bucket and the role). `lokistack-install.yaml`
+  runs every Loki component on those nodes.
 * [logging-operator-lokistack](../logging-operator-lokistack): the Logging and
   Loki operators.
 * The Cluster Observability Operator, for the console's Logs view. If it is not
@@ -70,7 +71,8 @@ oc -n openshift-logging create secret generic logging-loki-aws \
    oc wait clusterlogforwarder/lokistack -n openshift-logging --for=condition=Ready --timeout=3m
    ```
 
-5. Show the collector pods (one per node), then open **Observe > Logs** in the
+5. Show the collector pods (one per node, except tainted nodes such as GPU
+   nodes, which it does not tolerate), then open **Observe > Logs** in the
    console (refresh the page once if the menu item has not appeared yet) and
    show the **infrastructure** logs:
 
