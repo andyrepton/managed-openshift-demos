@@ -1,0 +1,27 @@
+# The Red Hat OpenShift MCP server, run by OpenShift AI's MCP Lifecycle
+# Operator. The operator creates a Deployment, a Service and a NetworkPolicy
+# named openshift-ai-mcp, and reports the address in the MCPServer's status.
+apiVersion: mcp.x-k8s.io/v1alpha1
+kind: MCPServer
+metadata:
+  name: openshift-ai-mcp
+  namespace: mcp-servers
+spec:
+  source:
+    type: ContainerImage
+    containerImage:
+      ref: registry.redhat.io/openshift-mcp/openshift-mcp-server-rhel9:1.1
+  config:
+    port: 8080
+    path: /mcp
+    arguments: ["--config", "/etc/mcp-server/config.toml"]
+    storage:
+      - path: /etc/mcp-server
+        permissions: ReadOnly
+        source:
+          type: ConfigMap
+          configMap:
+            name: openshift-ai-mcp-config
+  runtime:
+    security:
+      serviceAccountName: mcp-viewer

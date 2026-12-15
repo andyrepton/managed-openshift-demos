@@ -54,40 +54,15 @@ spec:
       postgres:
         sharedBuffers: 256MB
         maxConnections: 2000
-  # External MCP servers give Lightspeed tools beyond the built-in Kubernetes API.
-  # Each server exposes tools via the Model Context Protocol (MCP) over HTTP+SSE.
-  # Lightspeed discovers available tools at startup and offers them to the LLM.
+  # External MCP servers give Lightspeed tools beyond the built-in OpenShift
+  # MCP server. Lightspeed talks to them over Streamable HTTP (the URL ends in
+  # /mcp; SSE is not supported) and lists their tools at startup.
+  # This one is the MCP server from ../openshift-ai-mcp-server, run by
+  # OpenShift AI in the same cluster: read-only network edge tools, no auth.
   mcpServers:
-    # Example: external monitoring MCP server (e.g. Prometheus, Datadog, PagerDuty)
-    - name: monitoring
-      url: https://mcp-monitoring.apps.example.com/sse
+    - name: openshift-ai-mcp
+      url: http://openshift-ai-mcp.mcp-servers.svc.cluster.local:8080/mcp
       timeout: 30
-      headers:
-        # Auth via a secret containing an API token
-        - name: Authorization
-          valueFrom:
-            type: secret
-            secretRef:
-              name: external-mcp-credentials
-    # Example: internal MCP server using a Kubernetes service account token
-    # Useful for MCP servers running inside the cluster
-    - name: internal-tools
-      url: https://my-mcp-server.my-namespace.svc:8443/sse
-      timeout: 10
-      headers:
-        - name: Authorization
-          valueFrom:
-            type: kubernetes
-    # Example: client token passthrough
-    # Forwards the end user's OpenShift token to the MCP server
-    # The MCP server can then make API calls as that user
-    - name: user-context
-      url: https://mcp-user-tools.apps.example.com/sse
-      timeout: 10
-      headers:
-        - name: Authorization
-          valueFrom:
-            type: client
   featureGates:
     - MCPServer
     - ToolFiltering
