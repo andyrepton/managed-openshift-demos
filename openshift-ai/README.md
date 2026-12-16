@@ -20,10 +20,13 @@ GPU and OpenShift AI setup is written once instead of in every demo.
 oc apply -f nfd.yaml
 ```
 
-Wait for the CSV to succeed:
+Wait for the CSV to succeed. Match it by name: CSVs of operators installed for
+all namespaces (such as RHOAI) are copied into every namespace and would match
+"Succeeded" too.
 
 ```bash
-oc get csv -n openshift-nfd
+until oc get csv -n openshift-nfd 2>/dev/null | grep nfd | grep -q Succeeded; do sleep 10; done
+oc get csv -n openshift-nfd | grep nfd
 ```
 
 ### 2. Create NFD Instance
@@ -41,7 +44,8 @@ oc apply -f nvidia-gpu-operator.yaml
 Wait for the CSV:
 
 ```bash
-oc get csv -n nvidia-gpu-operator
+until oc get csv -n nvidia-gpu-operator 2>/dev/null | grep gpu-operator | grep -q Succeeded; do sleep 10; done
+oc get csv -n nvidia-gpu-operator | grep gpu-operator
 ```
 
 ### 4. Create ClusterPolicy
@@ -60,7 +64,8 @@ oc apply -f subscription.yaml
 Wait for the CSV:
 
 ```bash
-oc get csv -n redhat-ods-operator
+until oc get csv -n redhat-ods-operator 2>/dev/null | grep rhods-operator | grep -q Succeeded; do sleep 10; done
+oc get csv -n redhat-ods-operator | grep rhods-operator
 ```
 
 ### 6. Create DataScienceCluster
