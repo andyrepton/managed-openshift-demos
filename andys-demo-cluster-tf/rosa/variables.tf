@@ -201,6 +201,12 @@ variable "deploy_bgp" {
   description = "Deploy AWS VPC Route Server and IAM resources for BGP routing."
 }
 
+variable "deploy_bgp_test_instance" {
+  type        = bool
+  default     = false
+  description = "With deploy_bgp, add an SSM-managed EC2 instance in the VPC for demo-bgp-on-rosa's reachability check."
+}
+
 variable "bgp_route_server_asn" {
   type        = string
   default     = "65000"

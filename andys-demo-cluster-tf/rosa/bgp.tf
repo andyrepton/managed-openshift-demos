@@ -13,6 +13,12 @@ module "bgp" {
   route_server_asn         = var.bgp_route_server_asn
   operator_namespace       = var.bgp_operator_namespace
   operator_service_account = var.bgp_operator_service_account
+  deploy_test_instance     = var.deploy_bgp_test_instance
+}
+
+output "bgp_test_instance_id" {
+  value       = var.deploy_bgp && var.create_vpc ? module.bgp[0].test_instance_id : null
+  description = "BGP test instance ID (deploy_bgp_test_instance)."
 }
 
 output "bgp_route_server_id" {

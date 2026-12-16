@@ -305,15 +305,27 @@ oc get vmi -n vms-red vm-red -o jsonpath='{.status.interfaces}' | jq .
 ### Reachability
 
 From an EC2 instance in the same VPC (not from cluster nodes, which route
-through OVN), both VMs answer directly:
+through OVN), both VMs answer directly. `andys-demo-cluster-tf` adds such an
+instance when you also set `-var deploy_bgp_test_instance=true` in Step 1; it
+has no public IP and no inbound rules, and you run commands on it with AWS SSM:
 
 ```bash
 RED=$(oc get vmi -n vms-red vm-red -o jsonpath='{.status.interfaces[0].ipAddress}')
 BLUE=$(oc get vmi -n vms-blue vm-blue -o jsonpath='{.status.interfaces[0].ipAddress}')
+INSTANCE=$(cd ../andys-demo-cluster-tf && terraform output -raw bgp_test_instance_id)
 
-curl http://$RED      # red network  - CUDN cluster-udn-red  - 10.100.0.0/16
-curl http://$BLUE     # blue network - CUDN cluster-udn-blue - 10.101.0.0/16
+# red network:  CUDN cluster-udn-red,  10.100.0.0/16
+# blue network: CUDN cluster-udn-blue, 10.101.0.0/16
+CMD=$(aws ssm send-command --region eu-west-2 --instance-ids "$INSTANCE" \
+  --document-name AWS-RunShellScript \
+  --parameters "commands=[\"curl -s -m 5 http://$RED\",\"curl -s -m 5 http://$BLUE\"]" \
+  --query Command.CommandId --output text)
+aws ssm wait command-executed --region eu-west-2 --command-id "$CMD" --instance-id "$INSTANCE"
+aws ssm get-command-invocation --region eu-west-2 --command-id "$CMD" \
+  --instance-id "$INSTANCE" --query StandardOutputContent --output text
 ```
+
+Both VMs' pages come back.
 
 ### Isolation
 
