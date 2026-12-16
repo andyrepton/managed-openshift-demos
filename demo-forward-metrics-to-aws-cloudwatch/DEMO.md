@@ -26,15 +26,9 @@ that sends them holds no AWS keys.
    check that the graphs have data. Leave the agent running: the longer it
    runs, the more history the graphs show on stage.
 
-The dashboard's "etcd Object Count per Resource Type" widget stays empty: it
-queries `etcd_object_counts`, which this API server no longer exposes (it was
-replaced by `apiserver_storage_objects`). On 2026-12-11 the log events held
-`apiserver_storage_objects` but no `etcd_object_counts`, and `list-metrics`
-showed no etcd metric. Do not point at that widget on stage.
-
-TODO(executor, console): check on the rehearsal that the other three widgets
-(request count, request success ratio, work queue) show data. On 2026-12-11
-their metrics were in CloudWatch about 6 minutes after the agent started.
+All four widgets show data: on 2026-12-15 every widget's metrics were in
+CloudWatch about 2 minutes after the agent started (the storage objects widget
+has one line per resource type, nine in all).
 
 ## 15 minutes before you go on
 
@@ -86,8 +80,7 @@ Also check:
 
 * You are logged in to the AWS console in the browser, in the cluster's
   region, and the session will not expire during the talk.
-* The dashboard's graphs show data for the last hour (all but the etcd widget,
-  see [The day before](#the-day-before)).
+* The dashboard's graphs show data for the last hour.
 
 ## On screen
 
@@ -135,9 +128,9 @@ Open the `kubernetes-apiservers` log stream and expand one event.
 
 ### 3. The dashboard (tab 3)
 
-Show the graphs: API server request count, request success ratio and the API
-service registration controller work queue. Skip the empty "etcd Object Count
-per Resource Type" widget.
+Show the graphs: API server request count, request success ratio, the API
+service registration controller work queue, and the objects the API server
+stores per resource type.
 
 > "CloudWatch turns those events into metrics, so you get the API server's
 > health on a dashboard next to the rest of your AWS estate, with the same
@@ -149,7 +142,7 @@ per Resource Type" widget.
 
 | Question | Answer |
 |:---|:---|
-| Which metrics are sent? | The `kubernetes-apiservers` scrape job, filtered by the metric declarations in `cloud-watch.yaml`: `apiserver_request_total` and the API service registration controller's `workqueue_*` metrics. The etcd object count declaration selects `etcd_object_counts`, which current API servers no longer expose. Adding more is a change to that ConfigMap. |
+| Which metrics are sent? | The `kubernetes-apiservers` scrape job, filtered by the metric declarations in `cloud-watch.yaml`: `apiserver_request_total`, the API service registration controller's `workqueue_*` metrics, and `apiserver_storage_objects` (objects stored per resource type, which replaced `etcd_object_counts`). Adding more is a change to that ConfigMap. |
 | Does this replace OpenShift monitoring? | No. The cluster's own monitoring keeps running; this copies a selection of metrics to CloudWatch. |
 | Where do the AWS credentials come from? | IAM Roles for Service Accounts: ROSA's pod identity webhook gives the agent a token, which AWS STS exchanges for short-lived credentials for the role. The role trusts only the `cwagent-prometheus` ServiceAccount in `amazon-cloudwatch`. |
 | Can I start my own dashboard? | `basic-dash.json` in this folder is an empty dashboard to start from. |
