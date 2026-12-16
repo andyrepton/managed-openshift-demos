@@ -115,6 +115,23 @@ The same documents can be used from the RHOAI dashboard: follow
 and select the `redhat-docs` store. The playground shows the citation as
 `[1]`.
 
+### 5. Ask OpenShift Lightspeed (optional)
+
+Lightspeed can search the same documents through the RAG MCP server:
+
+1. Deploy it with [openshift-ai-rag's MCP server section](../openshift-ai-rag#mcp-server-for-lightspeed).
+2. Set up [demo-lightspeed-tuning](../demo-lightspeed-tuning) with
+   `olsconfig-with-mcp-server.yaml`, which lists the `rag-docs` server.
+3. In the console's Lightspeed panel ask *"Which rosa create cluster flag
+   makes a cluster with egress zero?"*. Lightspeed calls `search_redhat_docs`
+   by itself and answers `--properties zero_egress:true`, naming the page; the
+   call shows in its log:
+
+```bash
+oc logs -n openshift-lightspeed deploy/lightspeed-app-server -c lightspeed-service-api \
+  | grep rag-docs
+```
+
 ## Notes
 
 * **Why ROSA pages.** ROSA documentation is published as topic pages under

@@ -85,7 +85,7 @@ A minimal default config is also provided in `olsconfig-default.yaml` for compar
 - `rbac.yaml`: ClusterRoleBinding to grant users/groups access to Lightspeed
 - `olsconfig-default.yaml`: Minimal baseline config with defaults
 - `olsconfig-tuned.yaml`: Tuned config with improved tool calling
-- `olsconfig-with-mcp-server.yaml`: Tuned config with the OpenShift AI MCP server from `../openshift-ai-mcp-server`
+- `olsconfig-with-mcp-server.yaml`: Tuned config with two external MCP servers: the OpenShift AI MCP server from `../openshift-ai-mcp-server` and the RAG documentation search from `../openshift-ai-rag`
 - `mcp-server-secret.yaml`: the shape of a Secret for an external MCP server's header (key `header`; not needed for the OpenShift AI MCP server, and not tested)
 - `kustomization.yaml`: Kustomize overlay using tuned config
 
@@ -127,8 +127,8 @@ sed -e "s|REPLACE_WITH_ENDPOINT_URL|$LLM_URL|" -e "s|REPLACE_WITH_MODEL_NAME|$LL
 sed -e "s|REPLACE_WITH_ENDPOINT_URL|$LLM_URL|" -e "s|REPLACE_WITH_MODEL_NAME|$LLM_MODEL|g" \
   olsconfig-tuned.yaml | oc apply -f -
 
-# Apply tuned with the external MCP server (deploy ../openshift-ai-mcp-server
-# first, see External MCP Servers below)
+# Apply tuned with the external MCP servers (deploy ../openshift-ai-mcp-server
+# and/or ../openshift-ai-rag's MCP server first, see External MCP Servers below)
 sed -e "s|REPLACE_WITH_ENDPOINT_URL|$LLM_URL|" -e "s|REPLACE_WITH_MODEL_NAME|$LLM_MODEL|g" \
   olsconfig-with-mcp-server.yaml | oc apply -f -
 ```
@@ -143,8 +143,11 @@ The configs in this demo use `openai` because the LLM is served by RHOAI MaaS on
 
 Lightspeed's built-in OpenShift MCP server gives it access to the Kubernetes
 API. External MCP servers add tools for other things: here, read-only network
-edge tools (routes, the router, DNS, service endpoints) from an MCP server that
-OpenShift AI runs in the same cluster.
+edge tools (routes, the router, DNS, service endpoints), and a search of Red
+Hat documentation held in a RAG server, both from MCP servers that OpenShift AI
+runs in the same cluster. Lightspeed still works when a listed server is not
+deployed or not reachable: it answers with the tools it has (checked on
+2026-12-16 with `rag-docs` absent).
 
 Lightspeed talks to MCP servers over Streamable HTTP: the URL ends in `/mcp`
 (SSE is not supported). It lists each server's tools at startup and offers
@@ -175,6 +178,29 @@ the `console` Service, and the Lightspeed log shows the calls to the server:
 oc logs -n openshift-lightspeed deploy/lightspeed-app-server -c lightspeed-service-api \
   | grep openshift-ai-mcp
 ```
+
+### Add the RAG documentation search
+
+1. Deploy the RAG server and its MCP server with
+   [../openshift-ai-rag](../openshift-ai-rag) (Setup, then "MCP server for
+   Lightspeed"), and load documents with
+   [../demo-rag-on-rhoai](../demo-rag-on-rhoai).
+2. Apply `olsconfig-with-mcp-server.yaml` as above. Its `rag-docs` entry points
+   at `http://rag-docs.rag.svc.cluster.local:8080/mcp`, 30 s timeout, no
+   authentication (the server only searches).
+3. Ask a question the documents answer, without naming the tool: *"Which rosa
+   create cluster flag makes a cluster with egress zero?"*. Lightspeed calls
+   `search_redhat_docs` and answers `--properties zero_egress:true`, naming
+   the page, in about 7 s:
+
+```bash
+oc logs -n openshift-lightspeed deploy/lightspeed-app-server -c lightspeed-service-api \
+  | grep rag-docs
+```
+
+Lightspeed also has its own Red Hat product documentation search, built in.
+The RAG server is for documents Lightspeed does not have: your own, or a
+curated set.
 
 ### Authentication headers
 

@@ -1,0 +1,30 @@
+# The RAG MCP server, run by OpenShift AI's MCP Lifecycle Operator (Technology
+# Preview). One read-only tool, search_redhat_docs, searches the redhat-docs
+# vector store on the OGX server. The operator creates a Deployment, a Service
+# and a NetworkPolicy named rag-docs; the address is
+# http://rag-docs.rag.svc.cluster.local:8080/mcp.
+apiVersion: mcp.x-k8s.io/v1alpha1
+kind: MCPServer
+metadata:
+  name: rag-docs
+  namespace: rag
+spec:
+  source:
+    type: ContainerImage
+    containerImage:
+      ref: image-registry.openshift-image-registry.svc:5000/rag/rag-mcp-server:latest
+  mcp:
+    stateless: true
+  config:
+    port: 8080
+    path: /mcp
+    env:
+      - name: OGX_URL
+        value: http://rag-ogx-service.rag.svc:8321
+      - name: VECTOR_STORE_NAME
+        value: redhat-docs
+      - name: MAX_RESULTS
+        value: "5"
+      # Lightspeed waits 30 seconds for a tool; fail well before that.
+      - name: OGX_TIMEOUT_SECONDS
+        value: "10"

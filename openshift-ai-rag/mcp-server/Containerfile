@@ -1,0 +1,8 @@
+FROM registry.access.redhat.com/ubi9/python-312:latest
+
+COPY requirements.txt /opt/app-root/src/
+RUN pip install --no-cache-dir -r /opt/app-root/src/requirements.txt
+COPY server.py /opt/app-root/src/
+
+EXPOSE 8080
+CMD ["python", "/opt/app-root/src/server.py"]

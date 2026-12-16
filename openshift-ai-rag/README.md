@@ -6,7 +6,9 @@ operator runs, with Milvus as the vector database and PostgreSQL for metadata.
 It gives any OpenAI-compatible client a place to store documents and get
 answers grounded in them, through the Files, Vector Stores and Responses APIs,
 using models the cluster already serves. It is the server behind
-[demo-rag-on-rhoai](../demo-rag-on-rhoai).
+[demo-rag-on-rhoai](../demo-rag-on-rhoai), and its
+[MCP server](#mcp-server-for-lightspeed) lets OpenShift Lightspeed search the
+same documents.
 
 Tested: 2026-12-16, ROSA HCP 4.22.12, RHOAI 3.5.6 (OGX operator 0.13.0): Setup and Verify as written.
 
@@ -24,7 +26,8 @@ Tested: 2026-12-16, ROSA HCP 4.22.12, RHOAI 3.5.6 (OGX operator 0.13.0): Setup a
 Everything is in the `rag` namespace. Only pods in `rag` can reach Milvus,
 etcd and PostgreSQL (NetworkPolicy `rag-databases`).
 
-Technology Preview in RHOAI 3.5: OGX and the vLLM CPU (x86) runtime.
+Technology Preview in RHOAI 3.5: OGX, the vLLM CPU (x86) runtime, and the MCP
+Lifecycle Operator.
 
 ## Prerequisites
 
@@ -211,6 +214,43 @@ not let you change; `ogx-config.yaml` runs that model in the OGX pod
 (downloaded from Hugging Face on first use). There is no RedHatAI build of it.
 The upload accepts PDF, CSV and TXT files only.
 
+## MCP server for Lightspeed
+
+`mcp-server/` is a small MCP server (Python, about 80 lines) with one
+read-only tool, `search_redhat_docs`, that searches the `redhat-docs` vector
+store from [demo-rag-on-rhoai](../demo-rag-on-rhoai) and returns the best
+passages with their source page. It only searches: the calling model writes
+the answer. RHOAI's MCP Lifecycle Operator runs it, as in
+[openshift-ai-mcp-server](../openshift-ai-mcp-server), and
+[demo-lightspeed-tuning](../demo-lightspeed-tuning) adds it to Lightspeed.
+
+```bash
+# The MCP Lifecycle Operator (skip if openshift-ai-mcp-server already did this)
+oc patch datasciencecluster default-dsc --type merge \
+  -p '{"spec":{"components":{"mcplifecycleoperator":{"managementState":"Managed"}}}}'
+until oc get crd mcpservers.mcp.x-k8s.io >/dev/null 2>&1; do sleep 10; done
+oc wait datasciencecluster/default-dsc --for=condition=MCPLifecycleOperatorReady --timeout=5m
+
+# Build the image in the cluster, then run it
+oc apply -f mcp-server/buildconfig.yaml
+oc start-build rag-mcp-server -n rag --follow
+oc apply -f mcp-server/mcpserver.yaml
+oc wait mcpserver/rag-docs -n rag --for=condition=Ready --timeout=5m
+oc get mcpserver rag-docs -n rag
+```
+
+The build takes about a minute and ends with `Push successful`. The last
+command shows `READY True` and the address
+`http://rag-docs.rag.svc.cluster.local:8080/mcp`.
+
+To list its tools, use the check in
+[openshift-ai-mcp-server's Verify](../openshift-ai-mcp-server#verify) with
+`U=http://rag-docs.rag.svc:8080/mcp`; it lists `search_redhat_docs`.
+
+To change the code, run its tests with `pip install -r
+mcp-server/requirements.txt -r mcp-server/requirements-test.txt` and
+`python -m pytest mcp-server/tests` (Python 3.12).
+
 ## Notes
 
 * **Why the server has its own config file.** On RHOAI 3.5.6 the
@@ -247,6 +287,7 @@ The upload accepts PDF, CSV and TXT files only.
 ## Clean Up
 
 ```bash
+oc delete -f mcp-server/mcpserver.yaml -f mcp-server/buildconfig.yaml --ignore-not-found
 oc delete -f ogx-server.yaml -f ogx-config.yaml
 oc delete -f embedding-model.yaml
 oc delete -f milvus.yaml -f postgres.yaml

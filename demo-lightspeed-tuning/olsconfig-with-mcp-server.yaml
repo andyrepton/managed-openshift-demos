@@ -63,6 +63,11 @@ spec:
     - name: openshift-ai-mcp
       url: http://openshift-ai-mcp.mcp-servers.svc.cluster.local:8080/mcp
       timeout: 30
+    # Searches Red Hat documentation in the OGX vector store
+    # (../openshift-ai-rag and ../demo-rag-on-rhoai).
+    - name: rag-docs
+      url: http://rag-docs.rag.svc.cluster.local:8080/mcp
+      timeout: 30
   featureGates:
     - MCPServer
     - ToolFiltering
