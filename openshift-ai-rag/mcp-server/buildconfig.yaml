@@ -1,0 +1,36 @@
+# Builds the RAG MCP server image in the cluster from this repository.
+# The base image (ubi9/python-312) is public, so no pull secret is needed.
+apiVersion: image.openshift.io/v1
+kind: ImageStream
+metadata:
+  name: rag-mcp-server
+  namespace: rag
+---
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: rag-mcp-server
+  namespace: rag
+spec:
+  output:
+    to:
+      kind: ImageStreamTag
+      name: rag-mcp-server:latest
+  source:
+    type: Git
+    git:
+      uri: https://github.com/andyrepton/managed-openshift-demos.git
+      ref: main
+    contextDir: openshift-ai-rag/mcp-server
+  strategy:
+    type: Docker
+    dockerStrategy:
+      dockerfilePath: Containerfile
+  triggers: []
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: "1"
+      memory: 2Gi
