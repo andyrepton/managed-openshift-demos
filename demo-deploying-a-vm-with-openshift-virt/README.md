@@ -9,7 +9,7 @@ and checked from the command line. It is here to show that teams can run
 existing VM workloads and containers on one managed platform with one set of
 tools. It needs metal-capable workers and the operator from `openshift-virt`.
 
-Tested: 2026-12-11, ROSA HCP 4.22.12, OpenShift Virtualization 4.22.18: the command-line path. The console steps were not run. 2026-12-14, OSD on GCP 4.22.13, OpenShift Virtualization 4.22.18, set up with [demo-openshift-virt-on-osd](../demo-openshift-virt-on-osd): the command-line path (the disk lands on `hyperdisk-balanced`).
+Tested: 2026-12-11, ROSA HCP 4.22.12, OpenShift Virtualization 4.22.18: the command-line path. 2026-12-15, ROSA HCP 4.22.12, OpenShift Virtualization 4.22.18: the command-line path again, and the console steps (a Fedora VM created from the template by a person in the browser). 2026-12-14, OSD on GCP 4.22.13, OpenShift Virtualization 4.22.18, set up with [demo-openshift-virt-on-osd](../demo-openshift-virt-on-osd): the command-line path (the disk lands on `hyperdisk-balanced`).
 
 ## Overview
 
