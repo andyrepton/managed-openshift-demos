@@ -331,7 +331,8 @@ Both VMs' pages come back.
 ### Isolation
 
 From inside the cluster, red cannot reach blue even though both subnets are in
-the same VRF and both are learned back from the Route Server:
+the same VRF and both are announced to the Route Server. The Route Server sends
+no routes back to the cluster (`PfxRcd` is 0 in `show bgp summary`). Test it:
 
 ```bash
 oc exec -n vms-red client-red -- curl -s --max-time 5 http://$RED    # succeeds
