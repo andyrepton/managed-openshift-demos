@@ -9,7 +9,7 @@ an external MCP server run by OpenShift AI and RBAC for users, with
 the model served by Red Hat OpenShift AI. It is here to show Lightspeed
 answering from live cluster data when backed by a self-hosted model.
 
-Tested: 2026-12-11, ROSA HCP 4.22.12, Lightspeed operator 2.0.2, Granite 4.1 30B through MaaS from `openshift-ai-maas/`. 2026-12-15, same versions with RHOAI 3.5.6: the external MCP server from `../openshift-ai-mcp-server`, applied with `olsconfig-with-mcp-server.yaml` as written; Lightspeed called its `inspect_route` tool and answered correctly (the authentication header types were not tested).
+Tested: 2026-12-11, ROSA HCP 4.22.12, Lightspeed operator 2.0.2, Granite 4.1 30B through MaaS from `openshift-ai-maas/`. 2026-12-15, same versions with RHOAI 3.5.6: the external MCP server from `../openshift-ai-mcp-server`, applied with `olsconfig-with-mcp-server.yaml` as written; Lightspeed called its `inspect_route` tool and answered correctly (the authentication header types were not tested). 2026-12-16, RHOAI 3.5.6, Granite alone on one GPU node: the `/v1/query` check in Check Lightspeed answers, run as written.
 
 ## Why Tool Calls Fail
 
@@ -44,7 +44,7 @@ Models-as-a-Service, potentially on a different cluster. You need:
   the model
 - A model behind MaaS with good tool calling support, for example Granite 4.1
   30B from [`../demo-claude-via-open-source-models/`](../demo-claude-via-open-source-models/)
-  (deploy both of its models, which needs two GPU nodes)
+  (Granite alone is enough: one GPU node, with that README's single-GPU steps)
 - A MaaS API key for a subscription that includes that model
 
 ## Setup
@@ -77,6 +77,33 @@ sed "s|REPLACE_WITH_GROUP|$LIGHTSPEED_GROUP|" rbac.yaml | oc apply -f -
 ```
 
 A minimal default config is also provided in `olsconfig-default.yaml` for comparison.
+
+### Check Lightspeed answers
+
+Lightspeed is ready when the `OLSConfig` reports `ApiReady` (about 6 minutes
+on a new cluster). Then send it a question through its API, as yourself: your
+OpenShift token goes to curl on stdin (`-H @-`), not as an argument.
+
+```bash
+oc wait olsconfig/cluster --for=condition=ApiReady --timeout=15m
+oc rollout status deploy/lightspeed-app-server -n openshift-lightspeed --timeout=10m
+
+oc port-forward -n openshift-lightspeed svc/lightspeed-app-server 8443:8443 >/dev/null &
+sleep 3
+# The service's certificate is signed by the cluster's service CA and names the
+# service, so trust that CA and resolve the service name to the port-forward.
+SVC=lightspeed-app-server.openshift-lightspeed.svc
+printf 'Authorization: Bearer %s\n' "$(oc whoami -t)" \
+  | curl -sS "https://$SVC:8443/v1/query" -H @- -H 'Content-Type: application/json' \
+      --resolve "$SVC:8443:127.0.0.1" \
+      --cacert <(oc get configmap openshift-service-ca.crt -n openshift-lightspeed -o jsonpath='{.data.service-ca\.crt}') \
+      -d '{"query": "Which pods are running in the openshift-lightspeed namespace?"}' | jq -r .response
+kill %1
+```
+
+It prints the answer, listing the pods from the live cluster through a tool
+call. A 403 means your user is not in the group from `rbac.yaml` (see RBAC
+below).
 
 ## Files
 
