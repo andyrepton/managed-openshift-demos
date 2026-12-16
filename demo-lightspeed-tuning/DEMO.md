@@ -191,7 +191,7 @@ Sum up from the README's [Why Tool Calls Fail](README.md#why-tool-calls-fail):
 | Question | Answer |
 |:---|:---|
 | Which model is this? | IBM Granite 4.1 30B, served by vLLM through OpenShift AI Models-as-a-Service on this cluster. Any model with good tool calling support works, for example Granite, Llama 3.1+ or Mistral. |
-| Can it reach other systems, not just the cluster? | Yes, through external MCP servers in `spec.mcpServers`, with a Secret, a ServiceAccount token, or the user's own token. The README shows the three patterns; that part has not been tested end to end. |
+| Can it reach other systems, not just the cluster? | Yes, through external MCP servers in `spec.mcpServers`. Tested with an MCP server OpenShift AI runs in the cluster (`../openshift-ai-mcp-server`, no authentication); servers that need an authentication header are configured the same way, but that was not tested. |
 | Who can use Lightspeed? | Only users bound to the operator's `lightspeed-operator-query-access` ClusterRole. The operator binds nobody by default; `rbac.yaml` binds a group. |
 | Does it see more than I can? | No. Tool calls run with the asking user's own permissions. |
 | Why `openai` as the provider type? | MaaS exposes an OpenAI-compatible API. The README suggests `rhoai_vllm` when the model is on the same cluster. |

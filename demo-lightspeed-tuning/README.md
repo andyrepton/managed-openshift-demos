@@ -5,11 +5,11 @@ console, so it gets better at tool calling (MCP tools and live Kubernetes API
 queries). Comparing a default `OLSConfig` with a tuned one shows which settings
 matter, from token budgets and iteration limits to tool filtering, timeouts and
 a system prompt that tells the model to check live cluster state. It also adds
-external MCP servers with three authentication modes and RBAC for users, with
+an external MCP server run by OpenShift AI and RBAC for users, with
 the model served by Red Hat OpenShift AI. It is here to show Lightspeed
 answering from live cluster data when backed by a self-hosted model.
 
-Tested: 2026-12-11, ROSA HCP 4.22.12, Lightspeed operator 2.0.2, Granite 4.1 30B through MaaS from `openshift-ai-maas/` (external MCP servers not tested).
+Tested: 2026-12-11, ROSA HCP 4.22.12, Lightspeed operator 2.0.2, Granite 4.1 30B through MaaS from `openshift-ai-maas/`. 2026-12-15, same versions with RHOAI 3.5.6: the external MCP server from `../openshift-ai-mcp-server`, applied with `olsconfig-with-mcp-server.yaml` as written; Lightspeed called its `inspect_route` tool and answered correctly (the authentication header types were not tested).
 
 ## Why Tool Calls Fail
 
@@ -85,8 +85,8 @@ A minimal default config is also provided in `olsconfig-default.yaml` for compar
 - `rbac.yaml`: ClusterRoleBinding to grant users/groups access to Lightspeed
 - `olsconfig-default.yaml`: Minimal baseline config with defaults
 - `olsconfig-tuned.yaml`: Tuned config with improved tool calling
-- `olsconfig-with-mcp-server.yaml`: Tuned config with external MCP server examples
-- `mcp-server-secret.yaml`: the shape of the `external-mcp-credentials` Secret (create it from stdin, see External MCP Servers)
+- `olsconfig-with-mcp-server.yaml`: Tuned config with the OpenShift AI MCP server from `../openshift-ai-mcp-server`
+- `mcp-server-secret.yaml`: the shape of a Secret for an external MCP server's header (key `header`; not needed for the OpenShift AI MCP server, and not tested)
 - `kustomization.yaml`: Kustomize overlay using tuned config
 
 ## RBAC: Granting User Access
@@ -127,8 +127,8 @@ sed -e "s|REPLACE_WITH_ENDPOINT_URL|$LLM_URL|" -e "s|REPLACE_WITH_MODEL_NAME|$LL
 sed -e "s|REPLACE_WITH_ENDPOINT_URL|$LLM_URL|" -e "s|REPLACE_WITH_MODEL_NAME|$LLM_MODEL|g" \
   olsconfig-tuned.yaml | oc apply -f -
 
-# Apply tuned with external MCP servers (create their credentials first, see
-# External MCP Servers below)
+# Apply tuned with the external MCP server (deploy ../openshift-ai-mcp-server
+# first, see External MCP Servers below)
 sed -e "s|REPLACE_WITH_ENDPOINT_URL|$LLM_URL|" -e "s|REPLACE_WITH_MODEL_NAME|$LLM_MODEL|g" \
   olsconfig-with-mcp-server.yaml | oc apply -f -
 ```
@@ -141,56 +141,55 @@ The configs in this demo use `openai` because the LLM is served by RHOAI MaaS on
 
 ## External MCP Servers
 
-> The servers in `olsconfig-with-mcp-server.yaml` are examples (`*.example.com`):
-> replace them with real MCP servers. This section has not been tested end to end.
+Lightspeed's built-in OpenShift MCP server gives it access to the Kubernetes
+API. External MCP servers add tools for other things: here, read-only network
+edge tools (routes, the router, DNS, service endpoints) from an MCP server that
+OpenShift AI runs in the same cluster.
 
-Lightspeed's built-in introspection MCP server gives it access to the Kubernetes API. External MCP servers extend this with tools for other systems: monitoring, ticketing, CI/CD, databases, etc.
+Lightspeed talks to MCP servers over Streamable HTTP: the URL ends in `/mcp`
+(SSE is not supported). It lists each server's tools at startup and offers
+them to the model alongside the built-in ones.
 
-MCP servers communicate over HTTP+SSE (Server-Sent Events). Lightspeed discovers the server's available tools at startup and offers them to the LLM alongside the built-in tools.
+### Add the OpenShift AI MCP server
 
-### How it works
-
-1. You deploy an MCP server (any language/framework that speaks the [MCP protocol](https://modelcontextprotocol.io)) and expose it via a Route or Service
-2. You add it to the `spec.mcpServers` array in the OLSConfig with its URL and auth headers
-3. Lightspeed connects to the `/sse` endpoint, discovers the tool list, and makes them available to the LLM
-4. When the LLM decides to call an external tool, Lightspeed proxies the request to the MCP server
-
-### Authentication modes
-
-There are three ways to authenticate with external MCP servers:
-
-| Mode | `valueFrom.type` | Use case |
-|------|------------------|----------|
-| **Secret** | `secret` | Static API key or token stored in a Kubernetes Secret |
-| **Kubernetes** | `kubernetes` | Service account token for in-cluster MCP servers |
-| **Client passthrough** | `client` | Forwards the end user's OpenShift token to the MCP server |
-
-Secret-based auth is the simplest. Create a Secret with the token from stdin
-(not a file), then reference it:
+1. Deploy it with [../openshift-ai-mcp-server](../openshift-ai-mcp-server)
+   (OpenShift AI's MCP Lifecycle Operator, Technology Preview in RHOAI 3.5).
+2. Apply `olsconfig-with-mcp-server.yaml` (the last command under Apply
+   Configs above). Its `mcpServers` entry points at the server's in-cluster
+   address, with a 30 s timeout (the default, 5 s, is too short) and no
+   authentication: the server is read-only and only has the `view` role.
+3. Wait for Lightspeed to restart with the new config, then ask a question
+   only the external tools can answer:
 
 ```bash
-read -rs MCP_TOKEN                  # paste the MCP server's token, then Enter
-printf '%s' "$MCP_TOKEN" | oc create secret generic external-mcp-credentials \
-  -n openshift-lightspeed --from-file=token=/dev/stdin
-unset MCP_TOKEN
+oc wait olsconfig/cluster --for=condition=ApiReady --timeout=10m
+oc rollout status deploy/lightspeed-app-server -n openshift-lightspeed --timeout=10m
 ```
 
-```yaml
-mcpServers:
-  - name: my-tools
-    url: https://my-mcp-server.example.com/sse
-    timeout: 30
-    headers:
-      - name: Authorization
-        valueFrom:
-          type: secret
-          secretRef:
-            name: external-mcp-credentials
+In the console's Lightspeed panel: *"Use the inspect_route tool to inspect the
+route named console in the openshift-console namespace. What TLS termination
+does it use and which service does it point to?"* It answers `reencrypt` and
+the `console` Service, and the Lightspeed log shows the calls to the server:
+
+```bash
+oc logs -n openshift-lightspeed deploy/lightspeed-app-server -c lightspeed-service-api \
+  | grep openshift-ai-mcp
 ```
 
-Client passthrough is useful when the MCP server needs to act as the user (e.g. checking their RBAC permissions before returning data).
+### Authentication headers
 
-See `olsconfig-with-mcp-server.yaml` for all three patterns.
+Each `mcpServers` entry can send headers, with `valueFrom.type`:
+
+| `valueFrom.type` | Value |
+|------------------|-------|
+| `secret` | Read from a Secret in `openshift-lightspeed` (`secretRef.name`) |
+| `kubernetes` | A Kubernetes token (upstream code sends the end user's bearer token) |
+| `client` | A value the client sends with each request (marked for removal upstream) |
+
+These were not tested here (the OpenShift AI server needs no authentication).
+For `secret`, the upstream service reads the key `header` from the Secret
+(`mcp-server-secret.yaml` shows the shape); check that against your Lightspeed
+version before relying on it.
 
 ### Timeouts
 
