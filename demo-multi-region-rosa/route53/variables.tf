@@ -24,3 +24,9 @@ variable "rosa_2_weight" {
   description = "Weighting for traffic to ROSA 2"
   default     = 50
 }
+
+variable "domain" {
+  type        = string
+  description = "Custom domain the extra ingress controllers serve (the README's DOMAIN). Set it to your own domain: the default is the maintainer's"
+  default     = "poc-andyr.labs.aws.andyrepton.com"
+}

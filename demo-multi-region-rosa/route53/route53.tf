@@ -10,7 +10,7 @@ data "aws_lb" "rosa-2" {
 
 resource "aws_route53_record" "rosa-1" {
   zone_id = var.route53_zone
-  name    = "*.poc-andyr.labs.aws.andyrepton.com"
+  name    = "*.${var.domain}"
   type    = "A"
 
   weighted_routing_policy {
@@ -28,7 +28,7 @@ resource "aws_route53_record" "rosa-1" {
 
 resource "aws_route53_record" "rosa-2" {
   zone_id = var.route53_zone
-  name    = "*.poc-andyr.labs.aws.andyrepton.com"
+  name    = "*.${var.domain}"
   type    = "A"
 
   weighted_routing_policy {
