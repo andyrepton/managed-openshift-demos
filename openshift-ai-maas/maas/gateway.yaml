@@ -9,6 +9,26 @@ metadata:
 spec:
   gatewayClassName: data-science-gateway-class
   listeners:
+    # The MaaS API (RHOAI 3.5.6) takes the gateway's external hostname from the
+    # first HTTPS listener with routes, and the dashboard's MaaS model list
+    # needs it. The gateway is a ClusterIP Service published by the
+    # maas-api-external Route, so this listener names the Route's host. The
+    # two listeners without a hostname below keep in-cluster callers working.
+    - name: https-external
+      hostname: maas.REPLACE_WITH_CLUSTER_DOMAIN
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: maas-gateway-service-tls
+            kind: Secret
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              maas.opendatahub.io/gateway-access: "true"
     - name: http
       port: 80
       protocol: HTTP

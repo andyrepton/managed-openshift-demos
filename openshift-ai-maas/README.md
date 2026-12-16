@@ -110,8 +110,10 @@ oc apply -f maas/authorino.yaml
 # Label the RHOAI applications namespace for gateway access
 oc apply -f maas/namespace-label.yaml
 
-# Create the gateway
-oc apply -f maas/gateway.yaml
+# Create the gateway. Its first listener names the MaaS host, which the MaaS
+# API and the dashboard's MaaS model list read.
+CLUSTER_DOMAIN=$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')
+sed "s/REPLACE_WITH_CLUSTER_DOMAIN/${CLUSTER_DOMAIN}/" maas/gateway.yaml | oc apply -f -
 oc wait --for=condition=Programmed gateway/maas-default-gateway \
   -n openshift-ingress --timeout=120s
 
@@ -122,12 +124,13 @@ oc apply -f maas/stream-timeout-envoyfilter.yaml
 oc apply -f maas/payload-processing-timeout-override.yaml
 ```
 
-Enable Gen AI Studio and the observability dashboard in the OpenShift AI console:
+Enable Gen AI Studio, its list of MaaS models, and the observability dashboard
+in the OpenShift AI console:
 
 ```bash
 oc patch odhdashboardconfig odh-dashboard-config \
   -n redhat-ods-applications --type=merge \
-  -p '{"spec":{"dashboardConfig":{"genAiStudio":true,"observabilityDashboard":true}}}'
+  -p '{"spec":{"dashboardConfig":{"genAiStudio":true,"modelAsService":true,"observabilityDashboard":true}}}'
 ```
 
 ### 4. Enable usage monitoring
