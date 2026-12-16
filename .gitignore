@@ -17,3 +17,8 @@ tfplan.*
 
 # Editor swap files
 *.swp
+
+# Python
+__pycache__/
+.pytest_cache/
+.venv/

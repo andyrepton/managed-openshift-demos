@@ -55,6 +55,8 @@ In a managed environment, the cloud provider and Red Hat handle the cluster's li
 
 * **[OpenShift AI Base](./openshift-ai):** GPU infrastructure for all AI demos (NFD, NVIDIA drivers, RHOAI). Prerequisite for demos below.
 * **[OpenShift AI MaaS Base](./openshift-ai-maas):** Models-as-a-Service platform (gateway, auth, PostgreSQL, usage dashboards). Prerequisite for MaaS demos.
+* **[RAG Server on OpenShift AI](./openshift-ai-rag):** OGX (Llama Stack) with Milvus and PostgreSQL, run by RHOAI's OGX operator (Technology Preview): store documents and get answers grounded in them through the OpenAI-compatible APIs and the Gen AI playground.
+* **[RAG on OpenShift AI: Ask Red Hat Documentation](./demo-rag-on-rhoai):** Load ROSA documentation pages into the RAG server and answer questions from them with Granite, with citations and an answer check.
 * **[MCP Server on OpenShift AI](./openshift-ai-mcp-server):** The Red Hat OpenShift MCP server run by RHOAI's MCP Lifecycle Operator (Technology Preview), with read-only network edge tools. External MCP server for the Lightspeed demo.
 * **[Object Detection on ROSA](./demo-object-detection-on-rosa):** YOLO object detection built with source-to-image and served on ordinary CPU workers (no GPU or OpenShift AI).
 * **[vLLM Model Serving](./demo-vllm-model-serving):** Serve Devstral coding model via vLLM on OpenShift AI with RawDeployment.

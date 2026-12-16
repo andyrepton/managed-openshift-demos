@@ -1,0 +1,31 @@
+# Questions whose answers are in documents.txt. A question passes when the
+# answer contains every keyword (case-insensitive) and cites the source page.
+# Each fact below is on exactly one of the ingested pages.
+
+# "The minimum validity of the break glass credential is 10 minutes, and the
+# maximum validity is 24 hours."
+- question: What are the minimum and maximum validity periods of a ROSA break glass credential?
+  keywords: ["10 minutes", "24 hours"]
+  source: install-rosa_hcp_sts_creating_a_break_glass_cred_cli.md
+
+# "using the --properties zero_egress:true flag when creating your cluster"
+- question: Which rosa create cluster flag makes a cluster with egress zero?
+  keywords: ["zero_egress:true"]
+  source: install-create_a_cluster_with_egress_zero.md
+
+# "you must also remove the cluster-specific Operator roles and OpenID Connect
+# (OIDC) provider"
+- question: After deleting a ROSA cluster, which AWS IAM resources do I still need to remove?
+  keywords: ["operator", "oidc"]
+  source: install-rosa_hcp_deleting_cluster.md
+
+# "If you deployed your cluster using multiple availability zones ... the count
+# must be a multiple of 3."
+- question: On a multi-AZ ROSA cluster, what rule applies to the --replicas value of a new machine pool?
+  keywords: ["multiple of 3"]
+  source: administer-creating_a_machine_pool_cli.md
+
+# "$ rosa create account-roles --hosted-cp"
+- question: What command creates the account-wide IAM roles for ROSA with hosted control planes?
+  keywords: ["rosa create account-roles", "--hosted-cp"]
+  source: install-rosa_hcp_creating_account_wide_sts_roles_and_policies_2.md

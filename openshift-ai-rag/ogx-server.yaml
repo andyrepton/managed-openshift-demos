@@ -1,0 +1,77 @@
+# The OGX server (the renamed Llama Stack), run by the RHOAI OGX operator.
+# - Chat: the Granite model served through MaaS (Secret ogx-maas).
+# - Embeddings: granite-embedding on vLLM CPU (embedding-model.yaml).
+# - Vectors: Milvus (milvus.yaml); metadata: PostgreSQL (postgres.yaml).
+#
+# Its configuration is ogx-config.yaml, used whole (spec.overrideConfig), with
+# the values below as environment variables. On RHOAI 3.5.6 the OGXServer's
+# typed provider fields (spec.providers, spec.storage) generate a config that
+# the server image rejects, so they are not used here.
+apiVersion: ogx.io/v1beta1
+kind: OGXServer
+metadata:
+  name: rag-ogx
+  namespace: rag
+  labels:
+    # The Gen AI playground only uses an OGXServer with this label.
+    opendatahub.io/dashboard: "true"
+spec:
+  distribution:
+    name: rh
+  overrideConfig:
+    name: ogx-config
+    key: config.yaml
+  workload:
+    overrides:
+      env:
+        # Chat model through MaaS; the models are listed from the endpoint.
+        - name: VLLM_URL
+          valueFrom:
+            secretKeyRef:
+              name: ogx-maas
+              key: MAAS_URL
+        - name: VLLM_API_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: ogx-maas
+              key: MAAS_API_KEY
+        - name: VLLM_MAX_TOKENS
+          value: "4096"
+        # The MaaS gateway Service's certificate is signed by the cluster's
+        # service CA, which every pod has.
+        - name: VLLM_TLS_VERIFY
+          value: /var/run/secrets/kubernetes.io/serviceaccount/service-ca.crt
+        # Embedding model.
+        - name: VLLM_EMBEDDING_URL
+          value: http://granite-embedding-predictor.rag.svc:8080/v1
+        # Milvus.
+        - name: MILVUS_ENDPOINT
+          value: http://milvus.rag.svc:19530
+        - name: MILVUS_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: milvus
+              key: token
+        # Strong: a chunk is searchable as soon as it is written.
+        - name: MILVUS_CONSISTENCY_LEVEL
+          value: Strong
+        # PostgreSQL for metadata.
+        - name: POSTGRES_HOST
+          value: ogx-postgres.rag.svc
+        - name: POSTGRES_PORT
+          value: "5432"
+        - name: POSTGRES_DB
+          valueFrom:
+            secretKeyRef:
+              name: ogx-postgres
+              key: POSTGRESQL_DATABASE
+        - name: POSTGRES_USER
+          valueFrom:
+            secretKeyRef:
+              name: ogx-postgres
+              key: POSTGRESQL_USER
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: ogx-postgres
+              key: POSTGRESQL_PASSWORD

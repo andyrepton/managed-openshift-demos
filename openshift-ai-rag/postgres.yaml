@@ -1,0 +1,64 @@
+# PostgreSQL for OGX's metadata (vector store and file records). The
+# credentials Secret ogx-postgres is created by the README, not stored here.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ogx-postgres-data
+  namespace: rag
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ogx-postgres
+  namespace: rag
+  labels:
+    app: ogx-postgres
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: ogx-postgres
+  template:
+    metadata:
+      labels:
+        app: ogx-postgres
+    spec:
+      containers:
+        - name: postgres
+          image: registry.redhat.io/rhel9/postgresql-16:latest
+          ports:
+            - containerPort: 5432
+          envFrom:
+            - secretRef:
+                name: ogx-postgres
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-h", "127.0.0.1"]
+            periodSeconds: 10
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/pgsql/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: ogx-postgres-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ogx-postgres
+  namespace: rag
+spec:
+  selector:
+    app: ogx-postgres
+  ports:
+    - port: 5432
+      targetPort: 5432

@@ -1,0 +1,172 @@
+# The OGX server's configuration, used whole through the OGXServer's
+# spec.overrideConfig. It is the RHOAI 3.5.6 "rh" distribution's base config
+# (/opt/app-root/config.yaml in the image) cut down to the providers this
+# server uses, plus the inline sentence-transformers provider that the Gen AI
+# playground needs. Values come from the environment variables set in
+# ogx-server.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ogx-config
+  namespace: rag
+  labels:
+    ogx.io/watch: "true"
+data:
+  config.yaml: |
+    version: 2
+    image_name: rh
+    apis:
+      - responses
+      - messages
+      - batches
+      - inference
+      - tool_runtime
+      - vector_io
+      - files
+      - file_processors
+    providers:
+      inference:
+        # Chat models through MaaS, listed from the endpoint.
+        - provider_id: vllm-inference
+          provider_type: remote::vllm
+          config:
+            base_url: ${env.VLLM_URL}
+            api_token: ${env.VLLM_API_TOKEN}
+            max_tokens: ${env.VLLM_MAX_TOKENS:=4096}
+            tls_verify: ${env.VLLM_TLS_VERIFY:=true}
+            refresh_models: true
+        # RedHatAI/granite-embedding-english-r2 on vLLM CPU (embedding-model.yaml).
+        - provider_id: vllm-embedding
+          provider_type: remote::vllm
+          config:
+            base_url: ${env.VLLM_EMBEDDING_URL}
+            api_token: fake
+            tls_verify: false
+            refresh_models: false
+        # The Gen AI playground creates its vector stores with
+        # sentence-transformers/ibm-granite/granite-embedding-125m-english,
+        # a name it does not let you change. This runs that model inside the
+        # OGX pod (downloaded from Hugging Face on first use).
+        - provider_id: sentence-transformers
+          provider_type: inline::sentence-transformers
+          config:
+            trust_remote_code: false
+      vector_io:
+        - provider_id: milvus-remote
+          provider_type: remote::milvus
+          config:
+            uri: ${env.MILVUS_ENDPOINT}
+            token: ${env.MILVUS_TOKEN}
+            consistency_level: ${env.MILVUS_CONSISTENCY_LEVEL:=Strong}
+            persistence:
+              backend: kv_default
+              namespace: vector_io::milvus_remote
+      responses:
+        - provider_id: meta-reference
+          provider_type: inline::builtin
+          config:
+            persistence:
+              agent_state:
+                backend: kv_default
+                namespace: agents::meta_reference
+              responses:
+                backend: sql_default
+                table_name: agents_responses
+                max_write_queue_size: 10000
+                num_writers: 4
+      messages:
+        - provider_id: builtin
+          provider_type: inline::builtin
+          config:
+            kvstore:
+              backend: kv_default
+              namespace: message_batches
+      tool_runtime:
+        - provider_id: file-search
+          provider_type: inline::file-search
+          config: {}
+        - provider_id: model-context-protocol
+          provider_type: remote::model-context-protocol
+          config: {}
+      files:
+        # Required by inline::file-search.
+        - provider_id: meta-reference-files
+          provider_type: inline::localfs
+          config:
+            storage_dir: /opt/app-root/src/.ogx/distributions/rh/files
+            metadata_store:
+              backend: sql_default
+              table_name: files_metadata
+      file_processors:
+        - provider_id: auto
+          provider_type: inline::auto
+          config: {}
+      batches:
+        - provider_id: reference
+          provider_type: inline::reference
+          config:
+            sqlstore:
+              table_name: batches
+              backend: sql_default
+    storage:
+      backends:
+        kv_default:
+          type: kv_postgres
+          host: ${env.POSTGRES_HOST}
+          port: ${env.POSTGRES_PORT:=5432}
+          db: ${env.POSTGRES_DB}
+          user: ${env.POSTGRES_USER}
+          password: ${env.POSTGRES_PASSWORD}
+          table_name: ogx_kvstore
+        sql_default:
+          type: sql_postgres
+          host: ${env.POSTGRES_HOST}
+          port: ${env.POSTGRES_PORT:=5432}
+          db: ${env.POSTGRES_DB}
+          user: ${env.POSTGRES_USER}
+          password: ${env.POSTGRES_PASSWORD}
+      stores:
+        metadata:
+          backend: kv_default
+          namespace: registry
+        inference:
+          table_name: inference_store
+          backend: sql_default
+          max_write_queue_size: 10000
+          num_writers: 4
+        conversations:
+          table_name: openai_conversations
+          backend: sql_default
+        prompts:
+          namespace: prompts
+          backend: kv_default
+        connectors:
+          table_name: connectors
+          backend: sql_default
+        vector_stores:
+          backend: sql_default
+          table_name: vector_store_metadata
+    registered_resources:
+      models:
+        - model_id: granite-embedding
+          provider_id: vllm-embedding
+          provider_model_id: granite-embedding
+          model_type: embedding
+          metadata:
+            embedding_dimension: 768
+        - model_id: ibm-granite/granite-embedding-125m-english
+          provider_id: sentence-transformers
+          provider_model_id: ibm-granite/granite-embedding-125m-english
+          model_type: embedding
+          metadata:
+            embedding_dimension: 768
+      vector_dbs: []
+      tool_groups:
+        - toolgroup_id: builtin::rag
+          provider_id: file-search
+    vector_stores:
+      annotation_prompt_params:
+        enable_annotations: true
+        annotation_instruction_template: "Cite sources immediately at the end of sentences using <|file-id|> format."
+    server:
+      port: 8321

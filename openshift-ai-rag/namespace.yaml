@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: rag
+  labels:
+    # Makes it a data science project, so the RHOAI dashboard and the
+    # Gen AI playground list it.
+    opendatahub.io/dashboard: "true"
