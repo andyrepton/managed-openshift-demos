@@ -30,7 +30,7 @@ data:
             "emf_processor": {
               "metric_declaration": [
                 {"source_labels": ["job", "resource"],
-                  "label_matcher": "^kubernetes-apiservers;(services|daemonsets.apps|deployments.apps|configmaps|endpoints|secrets|serviceaccounts|replicasets.apps)",
+                  "label_matcher": "^kubernetes-apiservers;(services|daemonsets.apps|deployments.apps|configmaps|endpoints|secrets|serviceaccounts|replicasets.apps)$",
                   "dimensions": [["ClusterName","Service","resource"]],
                   "metric_selectors": [
                   "^apiserver_storage_objects$"
