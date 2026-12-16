@@ -42,6 +42,7 @@ Both clusters' Vector collectors automatically tag logs with `openshift.cluster_
 
 - **ROSA cluster** with:
   - LokiStack infrastructure provisioned (S3 bucket with **AES256** encryption + IAM role via `andys-demo-cluster-tf` lokistack module)
+  - The two LokiStack nodes labelled `node_type=lokistack` (`oc get nodes -l node_type=lokistack`): `rosa/lokistack.yaml` runs every Loki component on them, so on a cluster built before the label was added, apply the Terraform again first
   - `oc` CLI with cluster-admin access
 - **On-prem OpenShift cluster** (4.17+) with:
   - `oc` CLI with cluster-admin access

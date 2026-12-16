@@ -13,6 +13,11 @@ module "rosa-lokistack-machine-pool" {
     tags          = var.tags
   }
 
+  # The LokiStack manifests (demo-openshift-logging, demo-hybrid-logging)
+  # select these nodes with node_type: lokistack. Label only, no taint, so
+  # the log collector and other DaemonSets still run here.
+  labels = { node_type = "lokistack" }
+
   subnet_id = var.subnet_id
   autoscaling = {
     enabled      = false

@@ -20,5 +20,24 @@ spec:
       type: s3
       credentialMode: token
   storageClassName: gp3-csi
+  # Run every Loki component on the LokiStack machine pool
+  # (andys-demo-cluster-tf labels it node_type=lokistack).
+  template:
+    compactor:
+      nodeSelector: {node_type: lokistack}
+    distributor:
+      nodeSelector: {node_type: lokistack}
+    gateway:
+      nodeSelector: {node_type: lokistack}
+    indexGateway:
+      nodeSelector: {node_type: lokistack}
+    ingester:
+      nodeSelector: {node_type: lokistack}
+    querier:
+      nodeSelector: {node_type: lokistack}
+    queryFrontend:
+      nodeSelector: {node_type: lokistack}
+    ruler:
+      nodeSelector: {node_type: lokistack}
   tenants:
     mode: openshift-logging
