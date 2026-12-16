@@ -85,7 +85,8 @@ failing over.
 
 ## Prerequisites
 
-- OpenShift 4.21+ (for CUDN and RouteAdvertisements APIs)
+- OpenShift 4.22 or later: the `bgp-cloud-connector` operator is in the 4.22
+  `redhat-operators` catalog, not the 4.21 one (checked on 2026-12-03)
 - The shared operator install in [../bgp-cloud-connector](../bgp-cloud-connector),
   applied in Step 2 through this demo's ROSA overlay
 - AWS region with VPC Route Server support (eu-west-2, us-east-1, us-east-2, etc.)

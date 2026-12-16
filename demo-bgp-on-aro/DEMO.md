@@ -5,9 +5,9 @@ go on, what to have on screen, what to run and what to say. Setup, the reasons
 behind each step, troubleshooting and clean up are in the [README](README.md).
 Everything here assumes the README's Steps 1 to 7 are done and the tour worked.
 
-Live part: about 5 minutes. Each command that runs on the Azure VM in the
-spoke takes about 30 seconds, so the script gives you something to say while
-it runs.
+Live part: about 4 minutes, 3 without the optional step 4. Each command that
+runs on the Azure VM in the spoke takes about 30 seconds, so the script gives
+you something to say while it runs. If you are short of time, skip step 4.
 
 The VM is only reachable from Azure networks, not from your laptop or a
 public URL: that is the point of the demo. The audience sees it through the
@@ -147,7 +147,10 @@ When it prints, point at two lines:
 > "Both ends see each other's real addresses, exactly as they would on your
 > own network today."
 
-### 4. Write to the VM's disk from Azure (tab 4, about 1 minute)
+### 4. Optional: write to the VM's disk from Azure (tab 4, about 1 minute)
+
+Skip this step if you are short of time: the reveal in step 3 is the point of
+the demo.
 
 Ask the audience for a short phrase, without quotes. Put it in a variable and
 save it on the VM from the spoke:

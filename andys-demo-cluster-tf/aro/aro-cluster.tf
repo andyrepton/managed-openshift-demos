@@ -17,10 +17,12 @@ resource "azurerm_redhat_openshift_cluster" "aro" {
   # and the ARO resource provider, both to create the cluster and to delete it.
   # Without this, a destroy removes the role assignments in parallel with the
   # cluster, and the cluster delete fails ("polling after Delete: context
-  # deadline exceeded", cluster left Failed).
+  # deadline exceeded", cluster left Failed). The wait gives Entra ID time to
+  # propagate the new service principal and its password before ARO uses them.
   depends_on = [
     azurerm_role_assignment.aro_net_contributor,
     azurerm_role_assignment.redhat_net_contributor,
+    time_sleep.aro_sp_propagation,
   ]
 
   cluster_profile {
