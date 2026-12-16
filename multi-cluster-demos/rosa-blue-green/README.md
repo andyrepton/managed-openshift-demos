@@ -10,7 +10,8 @@ reach each other privately. The clusters come from the shared
 
 Tested: 2026-12-15, ROSA HCP 4.22.12: building the clusters, the private link
 check (blue reached a green node, `401`) and an IRSA role assumed from a pod.
-The upgrade steps were not run.
+The upgrade steps on a second build the same day: blue from 4.22.12 to 4.22.25
+(control plane in about 25 minutes, workers in about 27 more).
 
 ## Architecture
 
@@ -61,8 +62,9 @@ request), so the traffic crossed the transit gateway.
 
 ## Upgrade one cluster at a time
 
-Not tested yet: the upgrade steps below follow from how the shared module sets
-the cluster version, but no upgrade has been run with this Terraform.
+Terraform upgrades the cluster's control plane. ROSA creates the default
+`workers` machine pool itself and Terraform does not manage it, so the workers
+are upgraded with the `rosa` CLI afterwards.
 
 1. Check the versions you can move to: `rosa list upgrades -c poc-andyr-blue`.
 2. Upgrade blue first. In `blue-green.tfvars`, change blue's
@@ -79,14 +81,32 @@ the cluster version, but no upgrade has been run with this Terraform.
    For a minor version (for example 4.22 to 4.23), also set
    `upgrade_acknowledgements_for = "4.23"` on that cluster.
 
-3. Plan and check that only the blue cluster changes, then apply:
+3. Plan and check that only the blue cluster changes (one cluster
+   `updated in-place`, from the old version to the new), then apply:
 
    ```bash
    terraform plan -var-file=blue-green.tfvars -out=tfplan
    terraform apply tfplan
    ```
 
-4. Check blue (nodes, workloads, smoke tests), move traffic to it, then do the
+   The apply returns at once: it schedules the control plane upgrade, which
+   Red Hat starts a few minutes later (on 2026-12-15 it started after about 13
+   minutes and finished after about 25). Follow it with:
+
+   ```bash
+   rosa describe upgrade -c poc-andyr-blue
+   rosa describe cluster -c poc-andyr-blue -o json | jq -r .version.raw_id
+   ```
+
+4. When the control plane shows the new version, upgrade the workers (about
+   27 minutes for two nodes on 2026-12-15), and check the pool's version:
+
+   ```bash
+   rosa upgrade machinepool workers -c poc-andyr-blue --version 4.22.25
+   rosa list machinepools -c poc-andyr-blue
+   ```
+
+5. Check blue (nodes, workloads, smoke tests), move traffic to it, then do the
    same for green.
 
 If the upgraded cluster has problems, keep traffic on the other one: it is not
