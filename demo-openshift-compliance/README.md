@@ -48,7 +48,8 @@ oc get csv -n openshift-compliance | grep compliance-operator
 The operator loads the benchmark profiles from two profile bundles (`ocp4`
 and `rhcos4`) a minute or so after it starts; wait until both are `VALID`. The
 bindings in this folder use `ocp4-cis-node` and `ocp4-pci-dss-node-4-0`, and
-`ocp4-cis` for the optional platform scan:
+`ocp4-cis` for the optional platform scan. On ROSA HCP the operator does not
+offer the platform profiles, so the command lists only the first two:
 
 ```bash
 until [ "$(oc get profilebundles.compliance -n openshift-compliance -o jsonpath='{.items[*].status.dataStreamStatus}' 2>/dev/null)" = "VALID VALID" ]; do sleep 10; done
@@ -106,9 +107,11 @@ oc get compliancecheckresults -n openshift-compliance \
   | jq -r '.items[] | "\(.metadata.name)  \(.metadata.annotations["compliance.openshift.io/inconsistent-source"])"'
 ```
 
-On the ROSA HCP test cluster all six were Open vSwitch file-ownership checks
-that are `NOT-APPLICABLE` on the one Graviton (arm64) node and pass everywhere
-else. With a single-architecture cluster there are usually no INCONSISTENT
+On the ROSA HCP test cluster all six were Open vSwitch file-ownership checks,
+three files each checked under two paths (`-hugetlbfs` and `-openvswitch`): on
+the one Graviton (arm64) node the `-hugetlbfs` checks are `NOT-APPLICABLE` and
+the `-openvswitch` checks pass, and on the other nodes it is the other way
+round. With a single-architecture cluster there are usually no INCONSISTENT
 results and the command prints nothing.
 
 Read one check's rationale and instructions:
@@ -123,10 +126,21 @@ objects (`oc get complianceremediations -n openshift-compliance`). The CIS
 scan produced none on either test cluster.
 
 The PCI-DSS 4.0 binding runs the same way, with its own suite
-(`pci-dss-compliance`):
+(`pci-dss-compliance`). Wait for it, then count its checks per scan:
 
 ```bash
 oc apply -f scansettingbinding-pci-dss.yaml
+until [ "$(oc get compliancesuite pci-dss-compliance -n openshift-compliance -o jsonpath='{.status.phase}' 2>/dev/null)" = DONE ]; do sleep 15; done
+oc get compliancesuite pci-dss-compliance -n openshift-compliance
+
+for scan in $(oc get compliancesuite pci-dss-compliance -n openshift-compliance -o jsonpath='{.status.scanStatuses[*].name}'); do
+  printf '%s: ' "$scan"
+  for st in PASS FAIL MANUAL INCONSISTENT; do
+    printf '%s=%s ' "$st" "$(oc get compliancecheckresults -n openshift-compliance \
+      -l compliance.openshift.io/scan-name=$scan,compliance.openshift.io/check-status=$st \
+      --no-headers 2>/dev/null | wc -l | tr -d ' ')"
+  done; echo
+done
 ```
 
 On the ROSA HCP test cluster (2026-12-11) it took about a minute: 56 PASS,
