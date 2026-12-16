@@ -47,6 +47,7 @@ oc config rename-context $(oc config current-context) ${TF_VAR_cluster_name}-2
 ```
 export DOMAIN=poc-andyr.labs.aws.andyrepton.com
 export DOMAIN_DASH=$(echo $DOMAIN | tr . -)
+export CERT_DIR=<your certbot live directory>   # for example ~/certbot/config/live
 export INGRESS_NAME=ha-ingress
 export CERT_NAME=${DOMAIN_DASH}-tls-cert
 export SCOPE="External" 
@@ -68,7 +69,7 @@ oc create route edge --service=hello --insecure-policy=Redirect --hostname=hello
 ```
 oc config use-context ${TF_VAR_cluster_name}-1
 
-oc create secret tls ${DOMAIN_DASH}-tls-cert --key=/Users/arepton/certbot/config/live/accelerator.poc-andyr.labs.aws.andyrepton.com/privkey.pem --cert=/Users/arepton/certbot/config/live/accelerator.poc-andyr.labs.aws.andyrepton.com/fullchain.pem -n openshift-ingress
+oc create secret tls ${DOMAIN_DASH}-tls-cert --key=${CERT_DIR}/accelerator.poc-andyr.labs.aws.andyrepton.com/privkey.pem --cert=${CERT_DIR}/accelerator.poc-andyr.labs.aws.andyrepton.com/fullchain.pem -n openshift-ingress
 
 envsubst  <<EOF | oc apply -f -
 apiVersion: operator.openshift.io/v1
@@ -114,7 +115,7 @@ EOF
 
 oc config use-context ${TF_VAR_cluster_name}-2
 
-oc create secret tls ${DOMAIN_DASH}-tls-cert --key=/Users/arepton/certbot/config/live/accelerator.poc-andyr.labs.aws.andyrepton.com/privkey.pem --cert=/Users/arepton/certbot/config/live/accelerator.poc-andyr.labs.aws.andyrepton.com/fullchain.pem -n openshift-ingress
+oc create secret tls ${DOMAIN_DASH}-tls-cert --key=${CERT_DIR}/accelerator.poc-andyr.labs.aws.andyrepton.com/privkey.pem --cert=${CERT_DIR}/accelerator.poc-andyr.labs.aws.andyrepton.com/fullchain.pem -n openshift-ingress
 
 envsubst  <<EOF | oc apply -f -
 apiVersion: operator.openshift.io/v1
@@ -286,7 +287,7 @@ aws elbv2 describe-target-health --region=eu-central-1 --target-group-arn=$(aws 
 
 ```
 oc config use-context ${TF_VAR_cluster_name}-2
-oc create secret tls ${DOMAIN_DASH}-tls-cert --key=/Users/arepton/certbot/config/live/accelerator.poc-andyr.labs.aws.andyrepton.com/privkey.pem --cert=/Users/arepton/certbot/config/live/accelerator.poc-andyr.labs.aws.andyrepton.com/fullchain.pem -n openshift-ingress
+oc create secret tls ${DOMAIN_DASH}-tls-cert --key=${CERT_DIR}/accelerator.poc-andyr.labs.aws.andyrepton.com/privkey.pem --cert=${CERT_DIR}/accelerator.poc-andyr.labs.aws.andyrepton.com/fullchain.pem -n openshift-ingress
 # Wait for a moment and the deployment will kick in automatically
 ```
 

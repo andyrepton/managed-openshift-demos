@@ -162,5 +162,5 @@ oc logs -n claude-code-demo job/gpu-pool-scale-down-<ts>
 oc delete cronjob gpu-pool-scale-down -n claude-code-demo
 oc delete cronjob gpu-pool-scale-up -n claude-code-demo
 # Scale the pool back to 2 manually
-rosa edit machinepool --replicas=2 --cluster=2se5gi3k8ssrahi8iatg5arudlomk9rp poc-andyr-gpu
+rosa edit machinepool --replicas=2 --cluster=<cluster-name> <gpu-pool-name>
 ```
