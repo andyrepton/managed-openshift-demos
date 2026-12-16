@@ -1,0 +1,78 @@
+# RedHatAI/granite-embedding-english-r2 (768 dimensions, 8192 token context)
+# on RHOAI's vLLM CPU (x86) runtime, Technology Preview in RHOAI 3.5. It needs
+# no GPU. vLLM downloads the model from Hugging Face itself (only the files it
+# loads); a KServe hf:// storageUri would copy every file in the repository.
+apiVersion: serving.kserve.io/v1alpha1
+kind: ServingRuntime
+metadata:
+  name: vllm-cpu-embedding
+  namespace: rag
+  annotations:
+    openshift.io/display-name: vLLM CPU (x86) embedding runtime
+    opendatahub.io/runtime-version: v0.24.0
+  labels:
+    opendatahub.io/dashboard: "true"
+spec:
+  annotations:
+    opendatahub.io/kserve-runtime: vllm
+    prometheus.io/path: /metrics
+    prometheus.io/port: "8080"
+  multiModel: false
+  supportedModelFormats:
+    - autoSelect: true
+      name: vLLM
+  containers:
+    - name: kserve-container
+      # The image of RHOAI 3.5.6's vllm-cpu-x86-runtime-template.
+      image: registry.redhat.io/rhaii/vllm-cpu-rhel9@sha256:a30f7af1c833e1f1342c37694e5e3c25be901a1d36d6b2e74cb21a8e523a1277
+      command: ["python", "-m", "vllm.entrypoints.openai.api_server"]
+      args:
+        - --port=8080
+        - --model=RedHatAI/granite-embedding-english-r2
+        - --served-model-name={{.Name}}
+        - --runner=pooling
+        # OGX sends dimensions=768 with every embedding request. 768 is the
+        # model's native size, so allowing exactly that size changes nothing;
+        # any other size is still refused.
+        - '--hf-overrides={"is_matryoshka": true, "matryoshka_dimensions": [768]}'
+      env:
+        - name: HF_HOME
+          value: /cache/hf_home
+        - name: VLLM_CPU_KVCACHE_SPACE
+          value: "1"
+        # The image defaults to offline mode; allow the download.
+        - name: HF_HUB_OFFLINE
+          value: "0"
+      ports:
+        - containerPort: 8080
+          protocol: TCP
+      volumeMounts:
+        - name: cache
+          mountPath: /cache
+  volumes:
+    - name: cache
+      emptyDir: {}
+---
+apiVersion: serving.kserve.io/v1beta1
+kind: InferenceService
+metadata:
+  name: granite-embedding
+  namespace: rag
+  annotations:
+    openshift.io/display-name: granite-embedding
+    serving.kserve.io/deploymentMode: RawDeployment
+  labels:
+    opendatahub.io/dashboard: "true"
+spec:
+  predictor:
+    model:
+      modelFormat:
+        name: vLLM
+      runtime: vllm-cpu-embedding
+      resources:
+        requests:
+          cpu: "2"
+          memory: 4Gi
+        limits:
+          cpu: "4"
+          memory: 8Gi

@@ -1,0 +1,12 @@
+# Red Hat OpenShift Service on AWS (ROSA) documentation topics, one URL per line.
+# ingest.py fetches each page with curl, 10 seconds apart (docs.redhat.com/robots.txt).
+https://docs.redhat.com/en/documentation/red_hat_openshift_service_on_aws/current/install-prerequisites
+https://docs.redhat.com/en/documentation/red_hat_openshift_service_on_aws/current/install-rosa_hcp_creating_account_wide_sts_roles_and_policies_2
+https://docs.redhat.com/en/documentation/red_hat_openshift_service_on_aws/current/install-rosa_hcp_sts_creating_a_cluster_cli_3
+https://docs.redhat.com/en/documentation/red_hat_openshift_service_on_aws/current/install-create_a_cluster_with_egress_zero
+https://docs.redhat.com/en/documentation/red_hat_openshift_service_on_aws/current/install-rosa_hcp_egress_zero_additional_prerequisites
+https://docs.redhat.com/en/documentation/red_hat_openshift_service_on_aws/current/administer-creating_a_machine_pool_cli
+https://docs.redhat.com/en/documentation/red_hat_openshift_service_on_aws/current/administer-rosa_creating_a_machine_pool_cli_autoscaling
+https://docs.redhat.com/en/documentation/red_hat_openshift_service_on_aws/current/install-rosa_hcp_sts_creating_a_break_glass_cred_cli
+https://docs.redhat.com/en/documentation/red_hat_openshift_service_on_aws/current/install-rosa_hcp_deleting_cluster
+https://docs.redhat.com/en/documentation/red_hat_openshift_service_on_aws/current/discover-rosa_review_supported_instance_types
