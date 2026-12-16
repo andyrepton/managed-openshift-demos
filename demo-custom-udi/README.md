@@ -14,7 +14,10 @@ Tested: 2026-11-04, ROSA HCP 4.22.12, Dev Spaces 3.31.2 (UDI 3.31.2 base; image
 built from GitHub main by the BuildConfig, workspace opened by a person in the
 browser). 2026-12-14, OSD on GCP 4.22.13, Dev Spaces 3.31.5 (image built from
 GitHub main by the BuildConfig in 6 to 10 minutes, workspace opened by a person
-in the browser, alongside the `demo-source2image` one).
+in the browser, alongside the `demo-source2image` one). 2026-12-16, ROSA HCP
+4.22.12, Dev Spaces 3.32.0 (UDI 3.32 base; image built by the BuildConfig in 4
+minutes, workspace from the devfile opened by a person in the browser: Python
+3.14.10, Node v24.22.0, .NET 10.0.116, all three extensions in the image).
 
 The UDI tracks RHEL 9, so its runtimes lag:
 
@@ -215,7 +218,7 @@ in `/usr/bin` is the only reliable option.
 
 ### Repointing `python3` is safe, but check first
 
-The package manager in the Dev Spaces 3.31 UDI is `microdnf`, a compiled
+The package manager in the Dev Spaces UDI (3.31 and 3.32) is `microdnf`, a compiled
 binary rather than a Python script, so repointing `/usr/bin/python3` to 3.14
 cannot affect it (checked: `/usr/bin/microdnf` is an ELF executable). A few unrelated RHEL
 tools (`cockpit-bridge`, `udica`, flatpak helpers) do follow the symlink and

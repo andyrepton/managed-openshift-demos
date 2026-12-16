@@ -12,7 +12,7 @@
 
 # Pinned to the Dev Spaces release in use; bump it with Dev Spaces. 'latest'
 # changes under you (3.31 dropped dnf, leaving only microdnf).
-FROM registry.redhat.io/devspaces/udi-rhel9:3.31.2
+FROM registry.redhat.io/devspaces/udi-rhel9:3.32
 
 USER root
 
