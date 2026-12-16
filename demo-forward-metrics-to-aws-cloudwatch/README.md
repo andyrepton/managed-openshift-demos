@@ -8,7 +8,7 @@ control-plane metrics next to their other AWS resources. It is here to show that
 metrics from a managed OpenShift cluster can flow into the cloud provider's own
 monitoring service.
 
-Tested: 2026-12-11, ROSA HCP 4.22.12, with API server TLS verification on (Clean Up not run).
+Tested: 2026-12-11, ROSA HCP 4.22.12, with API server TLS verification on (Clean Up not run). 2026-12-16, ROSA HCP 4.22.12: steps 1 and 2 as written; `apiserver_storage_objects` published for exactly the 8 listed resource types.
 
 ## Overview
 
