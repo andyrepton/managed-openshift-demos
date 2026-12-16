@@ -60,6 +60,23 @@
       ]
     },
     {
+      "id": "continue",
+      "kind": "vscode-extension",
+      "displayName": "Continue",
+      "description": "Chat and inline code assistant. Talks to any OpenAI-compatible endpoint, such as the in-cluster model.",
+      "extensionId": "Continue.continue",
+      "version": "2.1.0",
+      "file": "continue.vsix",
+      "url": "https://open-vsx.org/api/Continue/continue/linux-x64/2.1.0/file/Continue.continue-2.1.0@linux-x64.vsix",
+      "sha256": "3b62f9c538f4e2d158454a2506863b29fb4d4bfa8f03944890ea4bd1aafda77f",
+      "sizeBytes": 79836692,
+      "openVsx": { "namespace": "Continue", "name": "continue", "target": "linux-x64" },
+      "notes": [
+        "Reads its models from ~/.continue/config.json; the devfile copies",
+        "demo-opencode-devspaces/continue-config.json there."
+      ]
+    },
+    {
       "id": "opencode-cli",
       "kind": "binary",
       "displayName": "OpenCode CLI",
