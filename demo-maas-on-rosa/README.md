@@ -4,18 +4,18 @@ This demo shows Model as a Service (MaaS) on Red Hat OpenShift Service on AWS
 (ROSA) from a consumer's point of view. Two Jupyter notebooks create a
 time-limited API key for a subscription tier, list the models it can use, and
 send chat completion requests to an OpenAI-compatible endpoint, one against a
-chat model in your subscription (for example Qwen 3.8 from
+chat model in your subscription (for example Granite 4.1 30B from
 `../demo-claude-via-open-source-models/`) and one against a simulator. Teams can use self-hosted models
 through a familiar API with per-key access control. It is here to show ROSA
 running shared, governed model endpoints for internal users. It assumes MaaS is
 already deployed.
 
-Tested: 2026-12-10, ROSA HCP 4.22.12, RHOAI 3.5.5, on `openshift-ai-maas/`, in an OpenShift AI workbench created by a person in the dashboard. 2026-12-15, RHOAI 3.5.6: the simulator notebook too, run by a person in the workbench (against Granite 4.1 30B, set in `MAAS_MODEL`, as no simulator model was deployed).
+Tested: 2026-12-10, ROSA HCP 4.22.12, RHOAI 3.5.5, on `openshift-ai-maas/`, in an OpenShift AI workbench created by a person in the dashboard. 2026-12-15, RHOAI 3.5.6: the simulator notebook too, run by a person in the workbench (against Granite 4.1 30B, set in `MAAS_MODEL`, as no simulator model was deployed). 2026-12-16, RHOAI 3.5.6: the notebooks' three API calls (key at `/v1/api-keys` on `claude-code-demo-subscription`, model list, chat completion with Granite) replayed with curl from a laptop, not in a workbench.
 
 ## Overview
 
 * **MaaS API** -- An OpenAI-compatible model-serving endpoint running on ROSA, providing API key management and chat completions.
-* **Two notebooks** -- `oss-gpt-demo.ipynb` (any chat model in your subscription, chosen with `MAAS_SUBSCRIPTION` and `MAAS_MODEL`; without them it falls back to its original defaults, the GPT OSS 20B model and the `gpt-oss-20b-premium` subscription) and `simulator-demo.ipynb` (simulator model, `simulator-premium` subscription).
+* **Two notebooks** -- `oss-gpt-demo.ipynb` (any chat model in your subscription, chosen with `MAAS_SUBSCRIPTION` and `MAAS_MODEL`; without them it falls back to its original defaults, the GPT OSS 20B model and the `gpt-oss-20b-premium` subscription) and `simulator-demo.ipynb` (the same notebook, defaulting to `claude-code-demo-subscription`; set `MAAS_SUBSCRIPTION` and `MAAS_MODEL` for a simulator model, which this repo does not deploy).
 * **Three-step workflow** -- (1) Generate an API key, (2) List available models and extract the serving URL, (3) Submit chat completion requests.
 
 ## Prerequisites
@@ -34,7 +34,10 @@ authenticate as the workbench's ServiceAccount, so nothing runs on your laptop.
 
 ### 1. Create a workbench
 
-In the OpenShift AI dashboard (`https://rh-ai.<cluster-domain>`):
+Create the workbench in the OpenShift AI dashboard (`https://rh-ai.<cluster-domain>`).
+There is no `oc` way here: a workbench is a `Notebook` resource that the
+dashboard fills with its own annotations (image, authentication, routing), and
+writing one by hand has not been tested on RHOAI 3.5.
 
 1. **Projects > Create project**, for example `maas-notebook-demo`.
 2. **Create workbench** in it, for example `maas-demo`, with a standard Jupyter
@@ -43,7 +46,7 @@ In the OpenShift AI dashboard (`https://rh-ai.<cluster-domain>`):
    * `MAAS_SUBSCRIPTION`: the subscription to create a key for, for example
      `claude-code-demo-subscription`
    * `MAAS_MODEL`: the model to call, for example
-     `publishers/claude-code-demo/models/qwen3-8-27b`. Without it the notebook
+     `publishers/claude-code-demo/models/granite-4-1-30b`. Without it the notebook
      uses the first model listed, which your key may not be allowed to use.
 3. **Open** the workbench and clone this repository (**Git > Clone a
    Repository**), or upload the notebook.
@@ -70,14 +73,16 @@ with `Unable to resolve a subscription` for about 90 seconds.
 Open `demo-maas-on-rosa/notebooks/oss-gpt-demo.ipynb` and run the cells in
 order:
 
-1. **Generate API Key**: creates a one-hour MaaS API key with the workbench's
-   ServiceAccount token.
+1. **Generate API Key**: creates a one-hour MaaS API key at `/v1/api-keys`
+   with the workbench's ServiceAccount token.
 2. **List Models**: queries `/v1/models` and picks `MAAS_MODEL`.
 3. **Chat Completion**: sends a prompt to `/v1/chat/completions` and prints the
    response, including the model's reply and token usage.
 
-`notebooks/simulator-demo.ipynb` is the same notebook with a different default
-subscription (`simulator-premium`), for MaaS setups that have a simulator model.
+`notebooks/simulator-demo.ipynb` is the same notebook for MaaS setups that have
+a simulator model. This repo deploys none, so its default subscription is
+`claude-code-demo-subscription`; point `MAAS_SUBSCRIPTION` and `MAAS_MODEL` at
+your simulator's subscription and model to use one.
 
 ## Notes
 
