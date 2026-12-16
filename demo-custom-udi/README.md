@@ -215,7 +215,7 @@ in `/usr/bin` is the only reliable option.
 
 ### Repointing `python3` is safe, but check first
 
-The package manager in the Dev Spaces 3.31 UDI is `microdnf`, a compiled
+The package manager in the Dev Spaces UDI (3.31 and 3.32) is `microdnf`, a compiled
 binary rather than a Python script, so repointing `/usr/bin/python3` to 3.14
 cannot affect it (checked: `/usr/bin/microdnf` is an ELF executable). A few unrelated RHEL
 tools (`cockpit-bridge`, `udica`, flatpak helpers) do follow the symlink and
