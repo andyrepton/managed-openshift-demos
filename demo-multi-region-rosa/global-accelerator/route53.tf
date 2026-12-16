@@ -1,6 +1,6 @@
 resource "aws_route53_record" "accelerator" {
   zone_id = var.route53_zone
-  name    = "*.accelerator.poc-andyr.labs.aws.andyrepton.com"
+  name    = "*.accelerator.${var.domain}"
   type    = "A"
 
   alias {

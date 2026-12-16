@@ -42,10 +42,10 @@ rosa login... (from above)
 oc config rename-context $(oc config current-context) ${TF_VAR_cluster_name}-2
 ```
 
-- Organise a new domain name for your cluster. Here I am using `poc-andyr.labs.aws.andyrepton.com`. I've made this already in AWS
+- Organise a new domain name for your cluster, with a Route 53 hosted zone and a TLS certificate for it (the commands below read the certificate from `${CERT_DIR}/accelerator.${DOMAIN}`). Set `DOMAIN` to it: the example below is the maintainer's domain. The Route 53 and Global Accelerator Terraform take it as the `domain` variable (`TF_VAR_domain`), whose default is also the maintainer's domain, so their steps set it from `DOMAIN`.
 
 ```
-export DOMAIN=poc-andyr.labs.aws.andyrepton.com
+export DOMAIN=poc-andyr.labs.aws.andyrepton.com   # replace with your domain
 export DOMAIN_DASH=$(echo $DOMAIN | tr . -)
 export CERT_DIR=<your certbot live directory>   # for example ~/certbot/config/live
 export INGRESS_NAME=ha-ingress
@@ -69,7 +69,7 @@ oc create route edge --service=hello --insecure-policy=Redirect --hostname=hello
 ```
 oc config use-context ${TF_VAR_cluster_name}-1
 
-oc create secret tls ${DOMAIN_DASH}-tls-cert --key=${CERT_DIR}/accelerator.poc-andyr.labs.aws.andyrepton.com/privkey.pem --cert=${CERT_DIR}/accelerator.poc-andyr.labs.aws.andyrepton.com/fullchain.pem -n openshift-ingress
+oc create secret tls ${DOMAIN_DASH}-tls-cert --key=${CERT_DIR}/accelerator.${DOMAIN}/privkey.pem --cert=${CERT_DIR}/accelerator.${DOMAIN}/fullchain.pem -n openshift-ingress
 
 envsubst  <<EOF | oc apply -f -
 apiVersion: operator.openshift.io/v1
@@ -115,7 +115,7 @@ EOF
 
 oc config use-context ${TF_VAR_cluster_name}-2
 
-oc create secret tls ${DOMAIN_DASH}-tls-cert --key=${CERT_DIR}/accelerator.poc-andyr.labs.aws.andyrepton.com/privkey.pem --cert=${CERT_DIR}/accelerator.poc-andyr.labs.aws.andyrepton.com/fullchain.pem -n openshift-ingress
+oc create secret tls ${DOMAIN_DASH}-tls-cert --key=${CERT_DIR}/accelerator.${DOMAIN}/privkey.pem --cert=${CERT_DIR}/accelerator.${DOMAIN}/fullchain.pem -n openshift-ingress
 
 envsubst  <<EOF | oc apply -f -
 apiVersion: operator.openshift.io/v1
@@ -192,6 +192,7 @@ echo $NLB_ARN_2
 
 ```
 cd route53
+export TF_VAR_domain=$DOMAIN   # records for *.$DOMAIN
 export TF_VAR_rosa_1_nlb=$NLB_ARN_1
 export TF_VAR_rosa_2_nlb=$NLB_ARN_2
 export TF_VAR_rosa_1_weight=100
@@ -205,7 +206,7 @@ terraform apply
 - We can now check our app (open in browser):
 
 ```
-$ curl -k https://hello.poc-andyr.labs.aws.andyrepton.com/
+$ curl -k https://hello.$DOMAIN/
 ```
 
 - Now, let's swap to our other cluster by setting the weight to zero
@@ -287,7 +288,7 @@ aws elbv2 describe-target-health --region=eu-central-1 --target-group-arn=$(aws 
 
 ```
 oc config use-context ${TF_VAR_cluster_name}-2
-oc create secret tls ${DOMAIN_DASH}-tls-cert --key=${CERT_DIR}/accelerator.poc-andyr.labs.aws.andyrepton.com/privkey.pem --cert=${CERT_DIR}/accelerator.poc-andyr.labs.aws.andyrepton.com/fullchain.pem -n openshift-ingress
+oc create secret tls ${DOMAIN_DASH}-tls-cert --key=${CERT_DIR}/accelerator.${DOMAIN}/privkey.pem --cert=${CERT_DIR}/accelerator.${DOMAIN}/fullchain.pem -n openshift-ingress
 # Wait for a moment and the deployment will kick in automatically
 ```
 
@@ -299,6 +300,7 @@ oc create secret tls ${DOMAIN_DASH}-tls-cert --key=${CERT_DIR}/accelerator.poc-a
 
 ```
 cd global-accelerator
+export TF_VAR_domain=$DOMAIN   # record for *.accelerator.$DOMAIN
 export TF_VAR_rosa_1_nlb=$NLB_ARN_1
 export TF_VAR_rosa_2_nlb=$NLB_ARN_2
 export TF_VAR_route53_zone="Z025509125Q55IDC9EYHS" #Replace this with yours if you're not Andy
@@ -311,16 +313,16 @@ terraform apply
 
 ```
 oc config use-context ${TF_VAR_cluster_name}-1
-oc create route edge ga-hello --service=hello --insecure-policy=Redirect --hostname=hello.accelerator.poc-andyr.labs.aws.andyrepton.com --port=8080
+oc create route edge ga-hello --service=hello --insecure-policy=Redirect --hostname=hello.accelerator.$DOMAIN --port=8080
 
 oc config use-context ${TF_VAR_cluster_name}-2
-oc create route edge ga-hello --service=hello --insecure-policy=Redirect --hostname=hello.accelerator.poc-andyr.labs.aws.andyrepton.com --port=8080
+oc create route edge ga-hello --service=hello --insecure-policy=Redirect --hostname=hello.accelerator.$DOMAIN --port=8080
 ```
 
 - And test:
 
 ```
-$ curl https://hello.accelerator.poc-andyr.labs.aws.andyrepton.com/
+$ curl https://hello.accelerator.${DOMAIN}/
 
 	<!DOCTYPE html>
 	<html>
