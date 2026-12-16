@@ -39,6 +39,17 @@ spec:
         env:
           - name: VLLM_USE_DEEP_GEMM
             value: "0"
+        # Granite needs more than 10 minutes to start from a gp3 volume (12 BF16
+        # shards take about 7.5 minutes to load, then FP8 quantisation and CUDA
+        # graph capture). The template's startupProbe allows 600 s and restarts
+        # the container in a loop; this one allows 30 minutes.
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 8000
+            scheme: HTTPS
+          periodSeconds: 10
+          failureThreshold: 180
         resources:
           limits:
             cpu: "4"

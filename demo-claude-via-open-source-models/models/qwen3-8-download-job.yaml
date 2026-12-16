@@ -28,11 +28,14 @@ spec:
           env:
             - name: HOME
               value: /tmp
+            # Only needed for gated models (this one is not gated); the Job runs
+            # without the hf-token Secret.
             - name: HF_TOKEN
               valueFrom:
                 secretKeyRef:
                   name: hf-token
                   key: token
+                  optional: true
           volumeMounts:
             - name: model-storage
               mountPath: /models
