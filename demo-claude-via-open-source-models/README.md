@@ -10,6 +10,10 @@ token quotas and usage dashboards, and also serves tools such as Cursor
 directly. It is here to show OpenShift AI as a governed, self-hosted model
 platform for AI coding assistants, building on the `openshift-ai` base demo.
 
+Tested: 2026-12-11, ROSA HCP 4.22.12, RHOAI 3.5.5, both models. 2026-12-16,
+RHOAI 3.5.6, Granite only on one GPU node: the startupProbe, the single-GPU
+restart, MaaS direct with both URL forms, the API key step; Qwen not re-tested.
+
 ## Architecture
 
 There are two routes into the models on the cluster: **LiteLLM** (with model name aliasing and Anthropic API translation) and **MaaS** (Red Hat-native auth, token quotas, and usage tracking). Both can be used simultaneously.
@@ -87,12 +91,13 @@ docs/                   Documentation and blog posts
   - ROSA: Use `../andys-demo-cluster-tf` with `ai_rosa.tfvars` (set GPU pool replicas to 2)
   - ARO: Ensure GPU quota is available (e.g. `Standard_NC24ads_A100_v4` or `Standard_NV36ads_A10_v5`)
 - `oc` CLI logged into the cluster as cluster-admin
-- A [HuggingFace account](https://huggingface.co) with an access token (free)
+- A [HuggingFace account](https://huggingface.co) access token (free), only if you
+  swap in a gated model: Granite and Qwen are not gated
 - [Claude Code](https://docs.anthropic.com/en/docs/claude-code) installed on your laptop
 
 ### GPU Requirements
 
-Both models require a GPU with at least 24GB VRAM (FP8 quantisation). Running both simultaneously needs 2 GPU nodes. If you only have 1 GPU node, deploy Qwen only (see the single-model instructions in Steps 4 and 5). The g7e.2xlarge (96GB) provides significant headroom for large context windows.
+Both models require a GPU with at least 24GB VRAM (FP8 quantisation). Running both simultaneously needs 2 GPU nodes. If you only have 1 GPU node, deploy one model, Granite or Qwen (see the single-model instructions in Steps 4 and 5). The g7e.2xlarge (96GB) provides significant headroom for large context windows.
 
 | Platform | Instance Type | GPU | VRAM |
 |----------|--------------|-----|------|
@@ -110,7 +115,7 @@ Both models require a GPU with at least 24GB VRAM (FP8 quantisation). Running bo
 
 ```bash
 cd ../andys-demo-cluster-tf
-# One GPU node per model: 2 for Granite and Qwen, 1 (the default) for Qwen only
+# One GPU node per model: 2 for Granite and Qwen, 1 (the default) for one model
 terraform apply -var-file=ai_rosa.tfvars -var ai_gpu_replicas=2
 ```
 
@@ -141,25 +146,36 @@ oc apply -f cluster-setup/ai-project/serving-runtime.yaml
 
 ### Step 4: Download and Deploy Models
 
-Create the HuggingFace token Secret the download Jobs use. `read -rs` keeps
-the token off the screen and out of your shell history, and piping it keeps it
-out of the process list:
+The download Jobs read an optional HuggingFace token from the `hf-token`
+Secret. Granite and Qwen are not gated, so the Jobs run without it; create it
+only if you swap in a gated model. `read -rs` keeps the token off the screen and
+out of your shell history, and piping it keeps it out of the process list:
 
 ```bash
+# Only for a gated model
 read -rs HF_TOKEN                     # paste your HuggingFace token, then Enter
 printf '%s' "$HF_TOKEN" | oc create secret generic hf-token \
   -n claude-code-demo --from-file=token=/dev/stdin
 unset HF_TOKEN
+```
 
-# Create PVCs and start downloads (both models)
+Create the PVCs and start the downloads (both models):
+
+```bash
 oc apply -f models/granite-pvc.yaml
 oc apply -f models/qwen3-8-pvc.yaml
 oc apply -f models/granite-download-job.yaml
 oc apply -f models/qwen3-8-download-job.yaml
 ```
 
-**Single GPU node?** If you only have 1 GPU, create the same `hf-token` Secret,
-then deploy Qwen only:
+**Single GPU node?** Download one model only, Granite:
+
+```bash
+oc apply -f models/granite-pvc.yaml
+oc apply -f models/granite-download-job.yaml
+```
+
+or Qwen:
 
 ```bash
 oc apply -f models/qwen3-8-pvc.yaml
@@ -169,7 +185,7 @@ oc apply -f models/qwen3-8-download-job.yaml
 Monitor download progress:
 
 ```bash
-# Granite (about 10 minutes, BF16 weights are ~60GB)
+# Granite (about 8 to 12 minutes, BF16 weights are ~60GB)
 oc logs -f job/download-granite-4-1-30b -n claude-code-demo
 
 # Qwen (about 3 minutes, INT4 weights are ~15GB)
@@ -199,7 +215,14 @@ apply_model models/granite-llm-inference-service.yaml
 apply_model models/qwen3-8-llm-inference-service.yaml
 ```
 
-**Single GPU node?** Skip Granite (run the config lookup above first):
+**Single GPU node?** Deploy only the model you downloaded (run the config
+lookup above first). Granite:
+
+```bash
+apply_model models/granite-llm-inference-service.yaml
+```
+
+or Qwen:
 
 ```bash
 oc apply -f models/qwen-chat-template.yaml
@@ -210,10 +233,14 @@ Wait for models to load:
 
 ```bash
 oc get llminferenceservice -n claude-code-demo -w
-# Should show READY=True after ~5 minutes once the vLLM image is cached on the
-# node. On a new GPU node, allow about 17 minutes: the first image pull alone
-# takes about 7.5 minutes.
+# Should show READY=True after about 10 minutes for Granite once the vLLM image
+# is cached on the node (loading its BF16 weights alone takes about 7.5
+# minutes). On a new GPU node, allow about 10 to 20 minutes: the first image
+# pull takes about 7.5 minutes.
 ```
+
+To change a model's YAML or restart it later on one GPU per model, see
+[Changing or restarting a model on a single GPU node](#changing-or-restarting-a-model-on-a-single-gpu-node).
 
 ### Step 5: Register Models and Create User Access
 
@@ -250,9 +277,16 @@ oc patch maassubscription claude-code-demo-subscription -n models-as-a-service \
   --type=merge -p "{\"spec\":{\"owner\":{\"users\":[\"${SA_USER}\"]}}}"
 ```
 
-On a single GPU node (Qwen only), Granite's MaaSModelRef stays `Pending` and the
-subscription reports `Degraded` (`1 of 2 model references are invalid or
-unavailable`). Qwen still works.
+On a single GPU node (one model), these files still register both models, so
+the other model's MaaSModelRef stays `Pending` and the subscription reports
+`Degraded` (`1 of 2 model references are invalid or unavailable`). That is
+expected: the deployed model shows `Valid` in the subscription's status and
+answers normally. To see its own status:
+
+```bash
+oc get maassubscription claude-code-demo-subscription -n models-as-a-service \
+  -o jsonpath='{range .status.modelRefStatuses[*]}{.name}{"\t"}{.reason}{"\n"}{end}'
+```
 
 Verify:
 
@@ -281,8 +315,8 @@ MAAS_KEY=$(printf 'Authorization: Bearer %s\n' "$(oc whoami -t)" | curl -sS -H @
   -d '{"name": "litellm-gateway"}' \
   "${MAAS_API}/v1/api-keys" | jq -r .key)
 
-echo "Your MaaS API key: $MAAS_KEY"
-echo "Save this: it is only shown once."
+# The key is only shown once. It stays in $MAAS_KEY (not printed) for Step 6.
+[ -n "$MAAS_KEY" ] && [ "$MAAS_KEY" != null ] && echo "MaaS API key created"
 ```
 
 **On ARO HCP**: `oc whoami -t` returns no token (client certificate auth). Use a ServiceAccount token instead:
@@ -297,8 +331,8 @@ MAAS_KEY=$(printf 'Authorization: Bearer %s\n' "$SA_TOKEN" | curl -sS -H @- \
   -d '{"name": "litellm-gateway"}' \
   "${MAAS_API}/v1/api-keys" | jq -r .key)
 
-echo "Your MaaS API key: $MAAS_KEY"
-echo "Save this: it is only shown once."
+# The key is only shown once. It stays in $MAAS_KEY (not printed) for Step 6.
+[ -n "$MAAS_KEY" ] && [ "$MAAS_KEY" != null ] && echo "MaaS API key created"
 ```
 
 ### Step 6: Deploy the LiteLLM Gateway
@@ -443,15 +477,33 @@ In Cursor, go to **Settings → Models → OpenAI API** and configure:
 
 **Option 2: Via MaaS direct** (per-user auth and token quotas)
 
-- **Base URL**: `https://<maas-gateway-url>/v1`
-- **API Key**: your MaaS API key (from `MaaSSubscription`)
-- **Model**: `granite-4-1-30b` or `qwen3-8-27b`
+- **API Key**: your MaaS API key (from Step 5)
+- **Base URL and Model**, either of:
+  - `https://maas.<cluster-domain>/v1` with the MaaS model ID,
+    `publishers/claude-code-demo/models/granite-4-1-30b` or
+    `publishers/claude-code-demo/models/qwen3-8-27b` (one URL for every model)
+  - the per-model URL `https://maas.<cluster-domain>/claude-code-demo/granite-4-1-30b/v1`
+    (or `.../qwen3-8-27b/v1`) with the plain name, `granite-4-1-30b` or `qwen3-8-27b`
 
 ```bash
 # Get gateway URLs
+MAAS_HOST=$(oc get route maas-api-external -n openshift-ingress -o jsonpath='{.spec.host}')
 echo "LiteLLM: https://$(oc get route litellm-gateway -n claude-code-demo -o jsonpath='{.spec.host}')/v1"
-echo "MaaS:    https://$(oc get route -n openshift-ingress -l maas.opendatahub.io/gateway=maas-default-gateway -o jsonpath='{.items[0].spec.host}')/v1"
+echo "MaaS:    https://$MAAS_HOST/v1"
+echo "Granite: https://$MAAS_HOST/claude-code-demo/granite-4-1-30b/v1"
 ```
+
+Check a URL and model pair with a chat completion (the key goes to curl on
+stdin):
+
+```bash
+printf 'Authorization: Bearer %s\n' "$MAAS_KEY" | curl -sS -H @- \
+  -H "Content-Type: application/json" "https://$MAAS_HOST/v1/chat/completions" \
+  -d '{"model": "publishers/claude-code-demo/models/granite-4-1-30b", "max_tokens": 20,
+       "messages": [{"role": "user", "content": "Say hi"}]}' | jq -r '.choices[0].message.content'
+```
+
+The plain name at `https://$MAAS_HOST/v1` returns 404.
 
 MaaS direct is recommended for multi-user setups as it provides per-user token quotas and usage tracking without requiring LiteLLM.
 
@@ -583,11 +635,13 @@ Set `TEMPLATE_CONFIG` and `ROUTE_CONFIG` to the right names by hand and re-run `
 
 ### Model download fails
 
-Check the HuggingFace token is valid and the model is accessible:
+Check the Job's log. A 401 or 403 from HuggingFace means a gated model needs
+the `hf-token` Secret from Step 4 (Granite and Qwen do not):
 
 ```bash
-oc get secret hf-token -n claude-code-demo -o jsonpath='{.data.token}' | base64 -d
 oc logs job/download-granite-4-1-30b -n claude-code-demo
+# Shows whether the Secret exists and how long the token is, without printing it
+oc get secret hf-token -n claude-code-demo -o jsonpath='{.data.token}' | base64 -d | wc -c
 ```
 
 ### First request is very slow
@@ -603,6 +657,28 @@ oc logs <vllm-pod> -n claude-code-demo
 ```
 
 If OOM, reduce `--max-model-len` in the InferenceService args or use a GPU with more VRAM.
+On one GPU per model, restart the model as in the next section after the change.
+
+### Changing or restarting a model on a single GPU node
+
+Re-applying a changed model YAML (or `oc rollout restart`) starts a new pod
+before stopping the old one. With every GPU in use, the new pod stays
+`Pending` while the old one holds the GPU. Scale the model to 0, wait for its
+pod to go, then back to 1 (Granite shown; use `qwen3-8-27b` for Qwen):
+
+```bash
+oc patch llminferenceservice granite-4-1-30b -n claude-code-demo --type=merge -p '{"spec":{"replicas":0}}'
+oc wait --for=delete pod -l app.kubernetes.io/name=granite-4-1-30b -n claude-code-demo --timeout=5m
+oc patch llminferenceservice granite-4-1-30b -n claude-code-demo --type=merge -p '{"spec":{"replicas":1}}'
+# READY on the LLMInferenceService can lag the scale-down, so wait on the
+# model's Deployment instead (Granite takes about 10 minutes once its image is
+# on the node)
+oc rollout status deployment/granite-4-1-30b-kserve -n claude-code-demo --timeout=30m
+```
+
+To change the YAML, scale to 0 and wait for the pod to go as above, then apply
+it with `apply_model` (Step 4) in place of the second patch: the YAML sets
+`replicas: 1`.
 
 ### LiteLLM returns errors
 
