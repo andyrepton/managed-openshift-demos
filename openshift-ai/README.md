@@ -7,6 +7,8 @@ Red Hat OpenShift AI with a DataScienceCluster, then verifies that GPUs are
 allocatable and OpenShift AI is ready. Model-serving demos build on it, so the
 GPU and OpenShift AI setup is written once instead of in every demo.
 
+Tested: 2026-12-17, ROSA HCP upgraded in place to OpenShift 5.0.6 (RHEL CoreOS 10.2): GPU operator v26.7.3 with driver 595.112.07, ClusterPolicy `ready`, Granite served. Not yet tested with these versions: a fresh install, on 4.22 or 5.0.
+
 ## Prerequisites
 
 - OpenShift cluster with GPU nodes (e.g. `deploy_ai_machine_pool = true` in terraform)
@@ -91,6 +93,27 @@ oc get nodes -l nvidia.com/gpu.present=true -o jsonpath='{range .items[*]}{.meta
 oc get datasciencecluster default-dsc -o jsonpath='{.status.phase}'
 # Expected: Ready
 ```
+
+## Notes
+
+- **GPU operator and driver versions.** The GPU operator follows the `v26.7`
+  channel, and the ClusterPolicy pins the NVIDIA driver to 595.112.07. The
+  drivers that GPU operator v26.7.3 ships by default crash-loop on OpenShift
+  5.0, whose nodes run RHEL CoreOS 10: the driver container stops at
+  `Module i2c_core not found` because RHEL 10 builds that module into the
+  kernel ([NVIDIA/gpu-driver-container#1063](https://github.com/NVIDIA/gpu-driver-container/pull/1063)).
+  595.112.07 has the fix and logs `Module i2c_core is built into the kernel,
+  skipping`.
+- **Changing the GPU operator or driver on a running cluster.** The driver
+  DaemonSet updates `OnDelete`, so a new channel or driver version is not
+  rolled out until the old driver pod is deleted (`oc delete pod -n
+  nvidia-gpu-operator -l app.kubernetes.io/component=nvidia-driver`); the new pod then
+  builds and loads the driver in a few minutes.
+- **A model on a single GPU node.** When the GPU node is new (a machine pool
+  upgrade or replacement), a model pod can take the GPU before NVIDIA's
+  validator runs; the validator then cannot get a GPU and the ClusterPolicy
+  stays `notReady` although the GPU works. Scale the model to 0 until the
+  ClusterPolicy is `ready`, then back to 1.
 
 ## Cleanup
 
