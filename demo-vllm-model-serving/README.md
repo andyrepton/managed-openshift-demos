@@ -58,12 +58,13 @@ oc apply -f serving-runtime.yaml
 oc apply -f inference-service.yaml
 ```
 
-Wait for the predictor pod to become ready. On a new GPU node this takes about
-17 minutes, most of it pulling the vLLM image (measured 2026-12-11):
+Wait for the predictor pod to become ready. On a new GPU node this takes 17
+to 20 minutes, most of it pulling the vLLM image (17 measured 2026-12-11, about
+20 on a later run), so the wait allows 30:
 
 ```bash
 # Wait on the InferenceService, not its pod: the pod does not exist yet
-oc wait --for=condition=Ready inferenceservice/devstral -n vllm-model-serving --timeout=15m
+oc wait --for=condition=Ready inferenceservice/devstral -n vllm-model-serving --timeout=30m
 ```
 
 ## Verify
