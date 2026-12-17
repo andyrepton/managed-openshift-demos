@@ -4,6 +4,18 @@ variable "rosa_openshift_version" {
   description = "Desired version of OpenShift for the ROSA cluster."
 }
 
+variable "rosa_channel" {
+  type        = string
+  default     = null
+  description = "ROSA update channel, <group>-<minor>, for example \"fast-5.0\". Null keeps the default (stable for the installed minor). Set it to the next minor's channel before upgrading to that minor; new minors can reach fast before stable."
+}
+
+variable "rosa_upgrade_acknowledgements_for" {
+  type        = string
+  default     = null
+  description = "Acknowledge the version gates for a ROSA minor or major version upgrade, for example \"5.0\"."
+}
+
 variable "aro_openshift_version" {
   type        = string
   default     = "4.20.15"

@@ -21,6 +21,7 @@ module "rosa-hcp" {
   version                = "1.7.5"
   cluster_name           = local.cluster_name
   openshift_version      = var.openshift_version
+  channel                = var.channel
   account_role_prefix    = local.account_role_prefix
   operator_role_prefix   = local.cluster_name
   replicas               = local.worker_node_replicas

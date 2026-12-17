@@ -8,6 +8,8 @@ module "rosa" {
 
   cluster_name                  = coalesce(var.rosa_cluster_name, var.cluster_name)
   openshift_version             = var.rosa_openshift_version
+  channel                       = var.rosa_channel
+  upgrade_acknowledgements_for  = var.rosa_upgrade_acknowledgements_for
   create_vpc                    = var.create_vpc
   private_cluster               = var.private_cluster
   multi_az                      = var.multi_az

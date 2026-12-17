@@ -177,6 +177,12 @@ variable "machine_cidr" {
   description = "Machine CIDR of the cluster; must contain the VPC's subnets. Null uses the ROSA default (10.0.0.0/16), which matches the default vpc_cidr_block."
 }
 
+variable "channel" {
+  type        = string
+  default     = null
+  description = "Update channel, <group>-<minor>, for example \"fast-5.0\". Null keeps the default."
+}
+
 variable "upgrade_acknowledgements_for" {
   type        = string
   default     = null
