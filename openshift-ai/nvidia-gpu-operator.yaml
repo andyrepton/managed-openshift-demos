@@ -20,7 +20,9 @@ metadata:
   name: gpu-operator-certified
   namespace: nvidia-gpu-operator
 spec:
-  channel: v25.10
+  # v26.7 (validated by NVIDIA on OpenShift 4.22). Its default driver needs the
+  # version set in nvidia-cluster-policy.yaml on OpenShift 5.0; see the README.
+  channel: v26.7
   installPlanApproval: Automatic
   name: gpu-operator-certified
   source: certified-operators

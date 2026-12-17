@@ -16,6 +16,14 @@ spec:
 
   driver:
     enabled: true
+    # The driver images GPU operator v26.7.3 ships (built before 2026-10-30)
+    # crash-loop on OpenShift 5.0 / RHEL CoreOS 10 with "Module i2c_core not
+    # found" (NVIDIA/gpu-driver-container#1063). 595.112.07 (built 2026-11-02)
+    # has the fix. The operator adds the OS suffix to the tag (-rhel10,
+    # -rhel9.6). Drop these three lines once the operator's default includes it.
+    repository: nvcr.io/nvidia
+    image: driver
+    version: "595.112.07"
 
   toolkit:
     enabled: true
