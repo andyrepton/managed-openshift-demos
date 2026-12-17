@@ -76,6 +76,8 @@ $TF_VAR_deploy_lokistack_machine_pool
 $TF_VAR_deploy_graviton_machine_pool (only for ROSA)
 $TF_VAR_deploy_ai_machine_pool
 $TF_VAR_deploy_virt_machine_pool (only for ROSA)
+$TF_VAR_rosa_channel (only for ROSA, see Upgrading a ROSA cluster)
+$TF_VAR_rosa_upgrade_acknowledgements_for (only for ROSA, see Upgrading a ROSA cluster)
 ```
 
 ### Logging in to a new ROSA cluster
@@ -254,6 +256,78 @@ and is not reversible if the old type has no capacity:
 - A GPU instance is not offered in every AZ, and EBS is zone-bound. Moving
   the pool to another AZ strands any PVC in the old one. Model weights have
   to be downloaded again into a new volume.
+
+### Upgrading a ROSA cluster
+
+`rosa_openshift_version` upgrades the cluster in place: Terraform plans the
+cluster resource as `updated in-place` and ROSA schedules the control plane
+upgrade (it starts about 10 minutes after the apply). Run it in this order,
+checking each plan shows only in-place changes (`0 to add, ... 0 to destroy`):
+
+1. **Channel, for a new minor or major version.** A cluster follows a channel
+   for one minor version (`stable-4.22`), and ROSA offers no upgrade past it.
+   Set `-var rosa_channel=<group>-<next minor>` (for example `fast-5.0`) and
+   apply. New minors can reach `fast` before `stable`: on 2026-12-16, 4.22 to
+   5.0 edges existed in `fast` but not `stable`. `rosa list upgrades -c <name>`
+   then lists the new versions.
+2. **Gates.** A minor or major upgrade has version gates to acknowledge: set
+   `-var rosa_upgrade_acknowledgements_for=<minor>` (for example `5.0`).
+   `rosa upgrade cluster -c <name> --version <v> --dry-run` shows them; for
+   5.0 on an STS cluster whose roles use AWS managed policies, nothing else
+   was needed.
+3. **Control plane only.** Plan and apply with the new version, targeting the
+   cluster so the machine pools do not try to go ahead of it:
+
+   ```bash
+   terraform apply -var-file=<your>.tfvars -var rosa_openshift_version=<v> \
+     -target='module.rosa[0].module.rosa-hcp.module.rosa_cluster_hcp.rhcs_cluster_rosa_hcp.rosa_hcp_cluster'
+   ```
+
+   Follow it with `oc get clusterversion`. A short `Failing=True` while
+   operators roll is normal; act on it only if it lasts.
+4. **Machine pools.** Apply again without `-target`: Terraform upgrades the
+   pools it manages (the AI, GPU, virt and other optional pools). The
+   default `workers-N` pools are created by ROSA, not Terraform, so upgrade
+   them with the rosa CLI:
+
+   ```bash
+   for p in $(rosa list machinepools -c <name> -o json | jq -r '.[].id' | grep '^workers'); do
+     rosa upgrade machinepool "$p" -c <name> --version <v> -y
+   done
+   ```
+
+Measured on an AI cluster (2026-12-16/17): control plane 4.22.12 to 4.22.26 in
+27 minutes from the scheduled start, 4.22.26 to 5.0.6 in about 30; the five
+machine pools about 45 minutes each time, every node replaced.
+
+Things found doing it:
+
+- **Terraform does not notice a failed upgrade.** The provider records the
+  new version even when ROSA's upgrade fails, so the next plan shows `No
+  changes`. To retry, plan once with the version the cluster actually runs
+  (it applies with no upgrade) and then with the new one again, or schedule
+  it with `rosa upgrade cluster`. Never use `-replace` on the cluster
+  resource: that recreates the cluster. `rosa` service logs (in the OCM
+  console, or the `service_logs` API) say why an upgrade failed.
+- **4.22 to 5.0 blocked by a storage version migrator Deployment.** A cluster
+  installed on 4.22.12 and updated to 4.22.26 reported `Upgradeable=False`
+  ("resource deletions are in progress; resources=deployment
+  openshift-kube-storage-version-migrator/migrator") and ROSA refused the 5.0
+  upgrade. It matches HyperShift bug OCPBUGS-130965 (4.22 backport
+  OCPBUGS-135251), although 4.22.26 contains that backport. Deleting the
+  Deployment (`oc delete deployment migrator -n
+  openshift-kube-storage-version-migrator`) cleared it within minutes and the
+  5.0 upgrade then worked; raise a Red Hat support case before doing that on
+  a cluster you care about.
+- **GPU clusters on 5.0.** OpenShift 5.0 nodes run RHEL CoreOS 10, and the
+  NVIDIA driver the GPU operator shipped then crash-looped on it ("Module
+  i2c_core not found"). See [openshift-ai](../openshift-ai) for the driver
+  version that works, and upgrade the GPU operator before the pools.
+- **A model on a single GPU node.** When the GPU node is replaced, a model
+  pod can take the GPU before NVIDIA's validator runs, which leaves the GPU
+  ClusterPolicy `notReady`. Scale the model to 0 before upgrading the pools
+  and back to 1 once `oc get clusterpolicy gpu-cluster-policy -o
+  jsonpath='{.status.state}'` is `ready`.
 
 ### GCP API prerequisites (OSD on GCP)
 
