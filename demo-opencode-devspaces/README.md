@@ -10,7 +10,7 @@ model you host. It is here to show OpenShift AI model serving and Dev Spaces
 combined into a self-hosted developer platform, building on `openshift-ai`,
 `demo-vllm-model-serving` and `openshift-devspaces`.
 
-Tested: 2026-12-11, ROSA HCP 4.22.12, Dev Spaces 3.31.5, Devstral on a g7e.2xlarge (workspace opened by a person; OpenCode, Continue and Kilo Code checked).
+Tested: 2026-12-11, ROSA HCP 4.22.12, Dev Spaces 3.31.5, Devstral on a g7e.2xlarge (workspace opened by a person; OpenCode, Continue and Kilo Code checked). 2026-12-17, reported by a colleague: the whole path from a new cluster to the workspace, from the READMEs on `main` with no local changes, on Dev Spaces 3.32.0; the Devstral predictor took about 20 minutes on a new GPU node.
 
 ## Prerequisites
 
@@ -69,6 +69,12 @@ the repository after a `#` fragment, with parameters appended to it. A
 ```
 https://<devspaces-url>#https://github.com/andyrepton/managed-openshift-demos?devfilePath=demo-opencode-devspaces/devfile.yaml
 ```
+
+The workspace's explorer shows the whole `managed-openshift-demos` repository.
+That is expected: the devfile has no `projects` entry, so Dev Spaces clones the
+repository the URL names, and the devfile copies the three tools' configs from
+that clone (`/projects/managed-openshift-demos/demo-opencode-devspaces/`). For
+the demo, work in a new folder under `/projects` or in any of the demos.
 
 ### 2. Check the configs
 

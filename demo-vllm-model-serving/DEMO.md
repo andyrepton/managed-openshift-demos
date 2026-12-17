@@ -9,7 +9,7 @@ on the volume and the model is loaded on the GPU before you go on.
 Live part: about 4 minutes with the optional audience prompt, 3 without.
 The longest wait is the generated function (about 10 seconds, measured
 2026-12-11); the rest is talk. Downloading the weights (about 4 minutes)
-and loading the model (about 17 minutes on a new GPU node) happen beforehand.
+and loading the model (17 to 20 minutes on a new GPU node) happen beforehand.
 
 The model has no public URL: it is an OpenAI-compatible API inside the
 cluster, for other workloads such as coding assistants in Dev Spaces. The
@@ -28,7 +28,7 @@ audience sees it answer through `oc exec`, from inside the model's own pod.
    with fixed replicas and no autoscaling. Only the optional `gpu-autoscale`
    CronJobs from `../demo-claude-via-open-source-models/` scale it down; if they
    are installed, bring the pool back well over 15 minutes before you go on,
-   because the predictor then needs its full start-up (about 17 minutes).
+   because the predictor then needs its full start-up (17 to 20 minutes).
 
 ## 15 minutes before you go on
 
